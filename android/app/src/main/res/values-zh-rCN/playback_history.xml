@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_history_category">播放</string>
+    <string name="playback_history_empty">暂无播放记录</string>
+    <string name="playback_history_experience">播放体验</string>
+    <string name="playback_history_start_up">起播耗时</string>
+    <string name="playback_history_rebuffering">卡顿次数</string>
+    <string name="playback_history_rebuffering_duration">累计卡顿时长</string>
+    <string name="playback_history_last_video">最后观测到的视频</string>
+    <string name="playback_history_last_audio">最后观测到的音频</string>
+    <string name="playback_history_cdn_location">CDN 位置</string>
+    <string name="playback_history_location_unknown">位置未知</string>
+    <string name="playback_history_clear">清空播放记录</string>
+    <string name="playback_history_clear_confirm">永久删除本机的所有播放报告？</string>
+    <string name="playback_history_delete_failed">部分播放报告无法删除。</string>
+    <string name="playback_history_view">查看报告</string>
+    <string name="playback_history_invalid">无法查看报告详情。</string>
+    <plurals name="playback_history_event_count">
+        <item quantity="other">%1$s 次</item>
+    </plurals>
+    <plurals name="playback_history_frame_count">
+        <item quantity="other">%1$s 帧</item>
+    </plurals>
+    <string name="playback_history_at_least">至少 %1$s</string>
+    <string name="playback_history_not_applicable">不适用</string>
+    <string name="playback_history_not_started">未起播</string>
+    <string name="playback_history_stopped">已停止</string>
+    <string name="playback_history_skipped">已跳至结尾</string>
+    <string name="playback_history_failed">播放失败</string>
+    <string name="playback_history_interrupted">已中断</string>
+    <string name="playback_history_clear_title">清空播放记录？</string>
+</resources>

@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "catalogue_revision": 1,
+  "programmes": [
+    {
+      "id": "umc.cmc.25tn3v8ku4b39tr6ccgb8nl6m",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/the-morning-show/umc.cmc.25tn3v8ku4b39tr6ccgb8nl6m",
+      "title": "The Morning Show",
+      "display_title_zh_cn": "早间新闻",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/nOMYgzXH0GvunAEl8yxp-Q/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.3yksgc857px0k0rqe5zd4jice",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/silo/umc.cmc.3yksgc857px0k0rqe5zd4jice",
+      "title": "Silo",
+      "display_title_zh_cn": "末日地堡",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/InQeTqxGC9Vuaf3OZequpw/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.1srk2goyh2q2zdxcx605w8vtx",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/severance/umc.cmc.1srk2goyh2q2zdxcx605w8vtx",
+      "title": "Severance",
+      "display_title_zh_cn": "人生切割术",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/4OgSLb2-5qZ_yXAUvc8Kug/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.2szz3fdt71tl1ulnbp8utgq5o",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/slow-horses/umc.cmc.2szz3fdt71tl1ulnbp8utgq5o",
+      "title": "Slow Horses",
+      "display_title_zh_cn": "流人",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/Eu1VZZl43y5s652KoiZgSw/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.4luj45vtqpmjsvb6sc2675oeg",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/dark-matter/umc.cmc.4luj45vtqpmjsvb6sc2675oeg",
+      "title": "Dark Matter",
+      "display_title_zh_cn": "人生复本",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/bVJwBqNUwZ0GMBmHBXcuNQ/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.6wsi780sz5tdbqcf11k76mkp7",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/for-all-mankind/umc.cmc.6wsi780sz5tdbqcf11k76mkp7",
+      "title": "For All Mankind",
+      "display_title_zh_cn": "为全人类",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/iucC6vOL3FHee0qwhQVr-Q/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.vtoh0mn0xn7t3c643xqonfzy",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/ted-lasso/umc.cmc.vtoh0mn0xn7t3c643xqonfzy",
+      "title": "Ted Lasso",
+      "display_title_zh_cn": "足球教练",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/_6CJ8JCaYEpZs257XaaPrw/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.2l8p785osmtmiyk64bh6tfde1",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/star-city/umc.cmc.2l8p785osmtmiyk64bh6tfde1",
+      "title": "Star City",
+      "display_title_zh_cn": "星城",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/QrIiQwNJzMTZDn8tCj_Vig/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.7518algxc4lsoobtsx30dqb52",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/the-studio/umc.cmc.7518algxc4lsoobtsx30dqb52",
+      "title": "The Studio",
+      "display_title_zh_cn": "片厂风云",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/z0E825A3S-ipqFjJ5Z_NEQ/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.5983fipzqbicvrve6jdfep4x3",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/foundation/umc.cmc.5983fipzqbicvrve6jdfep4x3",
+      "title": "Foundation",
+      "display_title_zh_cn": "基地",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/r4gAPdWMXfz9535cs0uurQ/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.37axgovs2yozlyh3c2cmwzlza",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/pluribus/umc.cmc.37axgovs2yozlyh3c2cmwzlza",
+      "title": "Pluribus",
+      "display_title_zh_cn": "同乐者",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/40JBhZHEKxrCX2RaixIHYg/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.14kr4vv65unannh7doqgvlh20",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/bad-sisters/umc.cmc.14kr4vv65unannh7doqgvlh20",
+      "title": "Bad Sisters",
+      "display_title_zh_cn": "坏姐妹",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/nwtGJkJrkkwhZtNwtR_6SQ/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.7bxcni0vwgll9kmicq738k5q2",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/masters-of-the-air/umc.cmc.7bxcni0vwgll9kmicq738k5q2",
+      "title": "Masters of the Air",
+      "display_title_zh_cn": "空战群英",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/VUKnszucc-3azJc516FKZQ/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.30gx1y8nwthydkrvhqu156p3",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/black-bird/umc.cmc.30gx1y8nwthydkrvhqu156p3",
+      "title": "Black Bird",
+      "display_title_zh_cn": "黑鸟",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/F7iN3bT-rl7V5J69aVm2ww/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.1zzly0vah46bnvnwf0qkrjhh2",
+      "type": "show",
+      "canonical_url": "https://tv.apple.com/us/show/widows-bay/umc.cmc.1zzly0vah46bnvnwf0qkrjhh2",
+      "title": "Widow’s Bay",
+      "display_title_zh_cn": "寡妇湾",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/SF5SEgN-jYF3GVcSWlq7Cw/{w}x{h}CA.TVA23C01.{f}"}
+    },
+    {
+      "id": "umc.cmc.3t6dvnnr87zwd4wmvpdx5came",
+      "type": "movie",
+      "canonical_url": "https://tv.apple.com/us/movie/f1-the-movie/umc.cmc.3t6dvnnr87zwd4wmvpdx5came",
+      "title": "F1 The Movie",
+      "display_title_zh_cn": "F1：狂飙飞车",
+      "display_title_zh_cn_source": "douban_user_provided",
+      "official_title_zh_cn": null,
+      "status": "active",
+      "artwork": {"posterArt": "https://is1-ssl.mzstatic.com/image/thumb/ASdVV2GRgaTHzil4yKXykA/{w}x{h}CA.TVA23C01.{f}"}
+    }
+  ],
+  "display_order": {
+    "zh-CN": [
+      "umc.cmc.1srk2goyh2q2zdxcx605w8vtx",
+      "umc.cmc.3t6dvnnr87zwd4wmvpdx5came",
+      "umc.cmc.2szz3fdt71tl1ulnbp8utgq5o",
+      "umc.cmc.vtoh0mn0xn7t3c643xqonfzy",
+      "umc.cmc.7518algxc4lsoobtsx30dqb52",
+      "umc.cmc.37axgovs2yozlyh3c2cmwzlza",
+      "umc.cmc.4luj45vtqpmjsvb6sc2675oeg",
+      "umc.cmc.25tn3v8ku4b39tr6ccgb8nl6m",
+      "umc.cmc.14kr4vv65unannh7doqgvlh20",
+      "umc.cmc.6wsi780sz5tdbqcf11k76mkp7",
+      "umc.cmc.7bxcni0vwgll9kmicq738k5q2",
+      "umc.cmc.3yksgc857px0k0rqe5zd4jice",
+      "umc.cmc.30gx1y8nwthydkrvhqu156p3",
+      "umc.cmc.1zzly0vah46bnvnwf0qkrjhh2",
+      "umc.cmc.2l8p785osmtmiyk64bh6tfde1",
+      "umc.cmc.5983fipzqbicvrve6jdfep4x3"
+    ],
+    "en-GB": [
+      "umc.cmc.vtoh0mn0xn7t3c643xqonfzy",
+      "umc.cmc.1srk2goyh2q2zdxcx605w8vtx",
+      "umc.cmc.2szz3fdt71tl1ulnbp8utgq5o",
+      "umc.cmc.30gx1y8nwthydkrvhqu156p3",
+      "umc.cmc.1zzly0vah46bnvnwf0qkrjhh2",
+      "umc.cmc.3yksgc857px0k0rqe5zd4jice",
+      "umc.cmc.6wsi780sz5tdbqcf11k76mkp7",
+      "umc.cmc.37axgovs2yozlyh3c2cmwzlza",
+      "umc.cmc.14kr4vv65unannh7doqgvlh20",
+      "umc.cmc.7518algxc4lsoobtsx30dqb52",
+      "umc.cmc.3t6dvnnr87zwd4wmvpdx5came",
+      "umc.cmc.25tn3v8ku4b39tr6ccgb8nl6m",
+      "umc.cmc.7bxcni0vwgll9kmicq738k5q2",
+      "umc.cmc.5983fipzqbicvrve6jdfep4x3",
+      "umc.cmc.4luj45vtqpmjsvb6sc2675oeg",
+      "umc.cmc.2l8p785osmtmiyk64bh6tfde1"
+    ]
+  },
+  "automatic_priority": [
+    "umc.cmc.1srk2goyh2q2zdxcx605w8vtx",
+    "umc.cmc.5983fipzqbicvrve6jdfep4x3",
+    "umc.cmc.25tn3v8ku4b39tr6ccgb8nl6m"
+  ]
+}

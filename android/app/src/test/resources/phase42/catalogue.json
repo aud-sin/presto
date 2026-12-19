@@ -1,0 +1,28 @@
+{
+  "data": {
+    "canvas": {
+      "shelves": [
+        {
+          "id": "uts.col.Trailers.show.fixture",
+          "items": [
+            {
+              "type": "Movie",
+              "targetType": "Show",
+              "playables": [{"assets": {"hlsUrl": "https://play-edge.itunes.apple.com/ignored.m3u8"}}]
+            },
+            {
+              "type": "Preview",
+              "targetType": "Show",
+              "id": "preview.fixture",
+              "title": "Public fixture trailer",
+              "playables": [
+                {"assets": {"hlsUrl": "https://play-edge.itunes.apple.com/fixture/master.m3u8?example=one%2Btwo"}},
+                {"assets": {"hlsUrl": "https://other.example/ignored.m3u8"}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

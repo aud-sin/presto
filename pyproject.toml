@@ -1,0 +1,40 @@
+[project]
+name = "presto"
+version = "0.2.1"
+description = "Windows DNS benchmarking and delivery diagnostics for public Apple TV trailers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Aud", email = "257925793+aud-sin@users.noreply.github.com" }]
+maintainers = [{ name = "Aud", email = "257925793+aud-sin@users.noreply.github.com" }]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+]
+dependencies = ["dnspython>=2.8,<3", "m3u8>=6,<7", "rich>=14,<16"]
+
+[project.urls]
+Repository = "https://github.com/aud-sin/presto"
+Issues = "https://github.com/aud-sin/presto/issues"
+
+[project.scripts]
+presto = "presto.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.12,<1"]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/presto", "tests", "docs", "README.md", "README.zh-CN.md", "LICENSE", "NOTICE", ".gitignore", "pyproject.toml", "uv.lock"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The Debug Setup caller checks the link handler before enabling its TV control. -->
+    <queries>
+        <package android:name="com.apple.atve.sony.appletv" />
+        <package android:name="com.apple.atve.androidtv.appletv" />
+    </queries>
+    <application>
+        <activity
+            android:name=".playback.ControlledPlaybackActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity
+            android:name=".playback.CheckpointActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+    </application>
+</manifest>

@@ -1,0 +1,22 @@
+{
+  "ipVersion": 4,
+  "ipAddress": "93.184.216.34",
+  "latitude": 12.34,
+  "longitude": 56.78,
+  "countryName": "Japan",
+  "countryCode": "JP",
+  "capital": "Tokyo",
+  "phoneCodes": [81],
+  "timeZones": ["Asia/Tokyo"],
+  "zipCode": "100-0000",
+  "cityName": "Chiyoda City",
+  "regionName": "Tōkyō",
+  "regionCode": null,
+  "continent": "Asia",
+  "continentCode": "AS",
+  "currencies": ["JPY"],
+  "languages": ["ja"],
+  "asn": "64512",
+  "asnOrganization": "Example CDN",
+  "isProxy": false
+}

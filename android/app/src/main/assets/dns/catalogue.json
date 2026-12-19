@@ -1,0 +1,334 @@
+{
+  "revision": 1,
+  "services": [
+    {
+      "id": "alidns",
+      "name": "AliDNS",
+      "name_zh_cn": "阿里公共 DNS",
+      "region": "Mainland China",
+      "status": "active",
+      "addresses": [
+        "223.5.5.5",
+        "2400:3200::1"
+      ],
+      "secondary_addresses": [
+        "223.6.6.6",
+        "2400:3200:baba::1"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration.",
+        "https://www.alidns.com/"
+      ],
+      "doh": "https://dns.alidns.com/dns-query",
+      "dot": "dns.alidns.com",
+      "bootstrap": "static",
+      "configuration_note": "Standard anonymous public service.",
+      "access_policy_note": "The free service may be rate limited."
+    },
+    {
+      "id": "dnspod",
+      "name": "DNSPod",
+      "name_zh_cn": "腾讯 DNSPod",
+      "region": "Mainland China",
+      "status": "active",
+      "addresses": [
+        "119.29.29.29",
+        "2402:4e00::"
+      ],
+      "secondary_addresses": [
+        "2402:4e00:1::"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration.",
+        "https://www.icann.org/en/system/files/files/presentation-public-dns-resolver-usage-25sep24-en.pdf"
+      ],
+      "doh": "https://doh.pub/dns-query",
+      "dot": "dot.pub",
+      "bootstrap": "dynamic",
+      "configuration_note": "Public encrypted access uses hostnames. The fixed traditional addresses are separate from encrypted bootstrap."
+    },
+    {
+      "id": "114dns",
+      "name": "114DNS",
+      "region": "Mainland China",
+      "status": "active",
+      "addresses": [
+        "114.114.114.114"
+      ],
+      "secondary_addresses": [
+        "114.114.115.115"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration."
+      ],
+      "configuration_note": "Standard public IPv4 UDP and TCP configuration."
+    },
+    {
+      "id": "baidu",
+      "name": "Baidu Public DNS",
+      "name_zh_cn": "百度公共 DNS",
+      "region": "Mainland China",
+      "status": "active",
+      "addresses": [
+        "180.76.76.76",
+        "2400:da00::6666"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration."
+      ],
+      "configuration_note": "Official configuration lists IPv6. Third-party reports that it was withdrawn remain unresolved."
+    },
+    {
+      "id": "hinet",
+      "name": "HiNet",
+      "name_zh_cn": "中华电信",
+      "region": "Taiwan",
+      "status": "active",
+      "addresses": [
+        "168.95.1.1",
+        "2001:b000:168::1"
+      ],
+      "secondary_addresses": [
+        "168.95.192.1",
+        "2001:b000:168::2"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration.",
+        "https://net.nthu.edu.tw/netsys/law%3Adns_acl_policy?do=export_pdf"
+      ],
+      "doh": "https://dns.hinet.net/dns-query",
+      "bootstrap": "static",
+      "configuration_note": "Approved dual-stack UDP, TCP and DoH configuration."
+    },
+    {
+      "id": "quad101",
+      "name": "Quad101",
+      "region": "Taiwan",
+      "status": "active",
+      "addresses": [
+        "101.101.101.101",
+        "2001:de4::101"
+      ],
+      "secondary_addresses": [
+        "101.102.103.104",
+        "2001:de4::102"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration.",
+        "https://twnic-public-dns.twnic.tw/index_en.html"
+      ],
+      "doh": "https://dns.twnic.tw/dns-query",
+      "dot": "dns.twnic.tw",
+      "bootstrap": "static",
+      "configuration_note": "Approved encrypted hostname retained despite differences across configuration references. Reachability is unverified."
+    },
+    {
+      "id": "kt",
+      "name": "KT",
+      "region": "South Korea",
+      "status": "active",
+      "addresses": [
+        "168.126.63.1"
+      ],
+      "secondary_addresses": [
+        "168.126.63.2"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration."
+      ],
+      "configuration_note": "Approved IPv4 UDP and TCP configuration."
+    },
+    {
+      "id": "ntt",
+      "name": "NTT",
+      "region": "Global",
+      "status": "active",
+      "addresses": [
+        "129.250.35.250",
+        "2001:418:3ff::53"
+      ],
+      "secondary_addresses": [
+        "129.250.35.251",
+        "2001:418:3ff::1:53"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration."
+      ],
+      "configuration_note": "Associated with NTT DATA Global IP Network. Physical node location is unverified."
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "region": "Global",
+      "status": "active",
+      "addresses": [
+        "1.1.1.1",
+        "2606:4700:4700::1111"
+      ],
+      "secondary_addresses": [
+        "1.0.0.1",
+        "2606:4700:4700::1001"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration.",
+        "https://developers.cloudflare.com/1.1.1.1/ip-addresses/",
+        "https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-tls/",
+        "https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/"
+      ],
+      "doh": "https://cloudflare-dns.com/dns-query",
+      "dot": "one.one.one.one",
+      "bootstrap": "static",
+      "configuration_note": "Standard public 1.1.1.1 service."
+    },
+    {
+      "id": "google",
+      "name": "Google Public DNS",
+      "region": "Global",
+      "status": "active",
+      "addresses": [
+        "8.8.8.8",
+        "2001:4860:4860::8888"
+      ],
+      "secondary_addresses": [
+        "8.8.4.4",
+        "2001:4860:4860::8844"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration.",
+        "https://developers.google.com/speed/public-dns/docs/secure-transports"
+      ],
+      "doh": "https://dns.google/dns-query",
+      "dot": "dns.google",
+      "bootstrap": "static",
+      "configuration_note": "Standard public DNS service using DNS-message POST for DoH."
+    },
+    {
+      "id": "quad9",
+      "name": "Quad9",
+      "region": "Global",
+      "status": "active",
+      "addresses": [
+        "9.9.9.9",
+        "2620:fe::fe"
+      ],
+      "secondary_addresses": [
+        "149.112.112.112",
+        "2620:fe::9"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration.",
+        "https://quad9.net/service/service-addresses-and-features/"
+      ],
+      "doh": "https://dns.quad9.net/dns-query",
+      "dot": "dns.quad9.net",
+      "bootstrap": "static",
+      "configuration_note": "Standard secure service with threat filtering."
+    },
+    {
+      "id": "opendns",
+      "name": "OpenDNS",
+      "region": "Global",
+      "status": "active",
+      "addresses": [
+        "208.67.222.222",
+        "2620:119:35::35"
+      ],
+      "secondary_addresses": [
+        "208.67.220.220",
+        "2620:119:53::53"
+      ],
+      "sources": [
+        "Presto DNS Catalogue Verification, approved Session 18 configuration.",
+        "https://www.icann.org/en/system/files/files/presentation-public-dns-resolver-usage-25sep24-en.pdf"
+      ],
+      "doh": "https://dns.opendns.com/dns-query",
+      "dot": "dns.opendns.com",
+      "bootstrap": "static",
+      "configuration_note": "Standard core OpenDNS service."
+    },
+    {
+      "id": "chongqing",
+      "name": "Chongqing Telecom",
+      "region": "Mainland China",
+      "status": "legacy",
+      "addresses": [
+        "61.128.128.68"
+      ],
+      "sources": [
+        "Presto v0.2.0 resolver catalogue."
+      ]
+    },
+    {
+      "id": "pccw",
+      "name": "PCCW",
+      "region": "Hong Kong",
+      "status": "legacy",
+      "addresses": [
+        "205.252.144.228"
+      ],
+      "sources": [
+        "Presto v0.2.0 resolver catalogue."
+      ]
+    },
+    {
+      "id": "hkbn",
+      "name": "HKBN",
+      "region": "Hong Kong",
+      "status": "legacy",
+      "addresses": [
+        "203.80.96.10"
+      ],
+      "sources": [
+        "Presto v0.2.0 resolver catalogue."
+      ]
+    },
+    {
+      "id": "ctm",
+      "name": "CTM",
+      "region": "Macao",
+      "status": "legacy",
+      "addresses": [
+        "202.175.3.8"
+      ],
+      "sources": [
+        "Presto v0.2.0 resolver catalogue."
+      ]
+    },
+    {
+      "id": "iij",
+      "name": "IIJ (legacy)",
+      "region": "Japan",
+      "status": "legacy",
+      "addresses": [
+        "210.130.1.1"
+      ],
+      "sources": [
+        "Presto v0.2.0 resolver catalogue."
+      ]
+    },
+    {
+      "id": "sk",
+      "name": "SK Broadband",
+      "region": "South Korea",
+      "status": "legacy",
+      "addresses": [
+        "219.250.36.130"
+      ],
+      "sources": [
+        "Presto v0.2.0 resolver catalogue."
+      ]
+    },
+    {
+      "id": "singtel",
+      "name": "Singtel",
+      "region": "Singapore",
+      "status": "legacy",
+      "addresses": [
+        "165.21.83.88"
+      ],
+      "sources": [
+        "Presto v0.2.0 resolver catalogue."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+<resources>
+    <string name="checkpoint_open">Checkpoint V validation</string>
+    <string name="checkpoint_basic">Basic SDR</string>
+    <string name="checkpoint_multipath">Multipath steering</string>
+    <string name="checkpoint_blocked">Blocked body</string>
+    <string name="checkpoint_dns">Controlled DNS</string>
+    <string name="checkpoint_start">Start</string>
+    <string name="checkpoint_exit">Exit</string>
+    <string name="checkpoint_setup_failed">Unable to open the controlled Session.</string>
+    <string name="checkpoint_waiting">Awaiting first frame</string>
+    <string name="checkpoint_frame">First frame observed</string>
+    <string name="checkpoint_pause">Pause</string>
+    <string name="checkpoint_resume">Resume</string>
+    <string name="checkpoint_seek_end">Seek to end</string>
+    <string name="checkpoint_seek_start">Seek to start</string>
+    <string name="checkpoint_stop">Stop</string>
+    <string name="checkpoint_stopped">Player release returned and HTTP Calls retired.</string>
+    <string name="checkpoint_retiring">Retirement evidence is pending.</string>
+</resources>

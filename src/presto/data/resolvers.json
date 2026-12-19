@@ -1,0 +1,207 @@
+[
+  {
+    "id": "chongqing",
+    "name": "Chongqing Telecom",
+    "region": "Mainland China",
+    "addresses": [
+      "61.128.128.68"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "pccw",
+    "name": "PCCW",
+    "region": "Hong Kong",
+    "addresses": [
+      "205.252.144.228"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "hkbn",
+    "name": "HKBN",
+    "region": "Hong Kong",
+    "addresses": [
+      "203.80.96.10"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "hinet",
+    "name": "Chunghwa Telecom",
+    "region": "Taiwan",
+    "addresses": [
+      "168.95.1.1",
+      "2001:b000:168::1"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py",
+      "https://net.nthu.edu.tw/netsys/law%3Adns_acl_policy?do=export_pdf"
+    ]
+  },
+  {
+    "id": "quad101",
+    "name": "TWNIC Quad101",
+    "region": "Taiwan",
+    "addresses": [
+      "101.101.101.101",
+      "2001:de4::101"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py",
+      "https://twnic-public-dns.twnic.tw/index_en.html"
+    ]
+  },
+  {
+    "id": "ctm",
+    "name": "CTM",
+    "region": "Macao",
+    "addresses": [
+      "202.175.3.8"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "iij",
+    "name": "IIJ (legacy)",
+    "region": "Japan",
+    "addresses": [
+      "210.130.1.1"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "ntt",
+    "name": "NTT",
+    "region": "Japan",
+    "addresses": [
+      "129.250.35.250"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "kt",
+    "name": "KT",
+    "region": "South Korea",
+    "addresses": [
+      "168.126.63.1"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "sk",
+    "name": "SK Broadband",
+    "region": "South Korea",
+    "addresses": [
+      "219.250.36.130"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "singtel",
+    "name": "Singtel",
+    "region": "Singapore",
+    "addresses": [
+      "165.21.83.88"
+    ],
+    "sources": [
+      "Local legacy reference, cdn_regional_tcp.py"
+    ]
+  },
+  {
+    "id": "alidns",
+    "name": "Alibaba Public DNS",
+    "region": "Mainland China",
+    "addresses": [
+      "223.5.5.5",
+      "2400:3200::1"
+    ],
+    "sources": [
+      "https://www.alidns.com/"
+    ],
+    "dot": "dns.alidns.com",
+    "doh": "https://dns.alidns.com/dns-query"
+  },
+  {
+    "id": "dnspod",
+    "name": "Tencent DNSPod",
+    "region": "Mainland China",
+    "addresses": [
+      "119.29.29.29"
+    ],
+    "sources": [
+      "https://www.icann.org/en/system/files/files/presentation-public-dns-resolver-usage-25sep24-en.pdf"
+    ]
+  },
+  {
+    "id": "google",
+    "name": "Google Public DNS",
+    "region": "Global",
+    "addresses": [
+      "8.8.8.8",
+      "2001:4860:4860::8888"
+    ],
+    "sources": [
+      "https://developers.google.com/speed/public-dns/docs/secure-transports"
+    ],
+    "dot": "dns.google",
+    "doh": "https://dns.google/dns-query"
+  },
+  {
+    "id": "cloudflare",
+    "name": "Cloudflare 1.1.1.1",
+    "region": "Global",
+    "addresses": [
+      "1.1.1.1",
+      "2606:4700:4700::1111"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/1.1.1.1/ip-addresses/",
+      "https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-tls/",
+      "https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/"
+    ],
+    "dot": "one.one.one.one",
+    "doh": "https://cloudflare-dns.com/dns-query"
+  },
+  {
+    "id": "quad9",
+    "name": "Quad9 Secure",
+    "region": "Global",
+    "addresses": [
+      "9.9.9.9",
+      "2620:fe::fe"
+    ],
+    "sources": [
+      "https://quad9.net/service/service-addresses-and-features/"
+    ],
+    "dot": "dns.quad9.net",
+    "doh": "https://dns.quad9.net/dns-query"
+  },
+  {
+    "id": "opendns",
+    "name": "Cisco OpenDNS",
+    "region": "Global",
+    "addresses": [
+      "208.67.222.222"
+    ],
+    "sources": [
+      "https://www.icann.org/en/system/files/files/presentation-public-dns-resolver-usage-25sep24-en.pdf"
+    ]
+  }
+]

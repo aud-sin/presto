@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_geoip_title">Online CDN location lookup</string>
+    <string name="geoip_notice">When enabled, Presto may look up the locations of CDN servers used during playback, even when playback diagnostics are not displayed. These locations are estimates provided by FreeIPAPI.\n\nFreeIPAPI receives the CDN server\'s IP address and can also see your public IP address, request time and other connection and request information needed to provide the service. It may retain request logs without a published fixed retention period.\n\nFreeIPAPI\'s free API servers are located in Europe. Your request information may be processed outside your country or region.\n\nThis feature is optional and intended for users aged 18 or over. On shared devices, it should only be enabled and used by eligible adults. Your permission may remain active when others use the same app installation.\n\nLookup results are cached locally for up to 24 hours. You can withdraw permission at any time in Settings → Privacy. This clears the local lookup cache and removes retained online location estimates. Your other Presto features will not be affected.\n\nWithdrawal does not automatically delete records already held by FreeIPAPI.\n\nBy agreeing, you confirm that you are aged 18 or over, agree to FreeIPAPI\'s Terms of Use and consent to the data transmission described above.</string>
+    <string name="geoip_agree">Agree</string>
+    <string name="geoip_decline">Decline</string>
+    <string name="geoip_terms">FreeIPAPI Terms of Use</string>
+    <string name="geoip_provider_policy">FreeIPAPI Privacy Policy</string>
+    <string name="geoip_presto_policy">Presto Privacy Policy</string>
+    <string name="settings_geoip_description">May use FreeIPAPI to estimate CDN server locations during playback, even when diagnostics are hidden.</string>
+    <string name="settings_geoip_withdrawal">Turning this off clears the local lookup cache and removes online location estimates. Other Presto features are unaffected.</string>
+    <string name="settings_geoip_cleanup_failed">Could not fully save your consent withdrawal or clear the local lookup cache.</string>
+    <string name="settings_licence_online_services">Online services and data sources\n\nFreeIPAPI\n\nPresto optionally uses FreeIPAPI to estimate CDN server locations. Use of this service is subject to its Terms of Use and Privacy Policy.\n\nhttps://freeipapi.com/\nhttps://freeipapi.com/terms\nhttps://freeipapi.com/privacy\n\nIP Geolocation by DB-IP\n\nFreeIPAPI identifies IP Geolocation by DB-IP as one of its data sources, licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).\n\nhttps://db-ip.com/\nhttps://creativecommons.org/licenses/by/4.0/\n\nGeographical names may be normalised or localised by Presto for display purposes.\n\nPresto\'s Apache-2.0 licence applies to its own software and does not relicense third-party services or their data.</string>
+    <string name="geoip_link_unavailable">Could not open this link. You can visit:\n%1$s</string>
+</resources>

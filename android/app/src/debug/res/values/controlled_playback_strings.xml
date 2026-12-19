@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="controlled_playback_title">Controlled Development Playback</string>
+    <string name="controlled_playback_authority_required">A current private authorisation and Android 10 or later are required.</string>
+    <string name="controlled_playback_preparing">Preparing the authorised public Preview</string>
+    <string name="controlled_playback_prepared">Public Preview prepared by Setup</string>
+    <string name="controlled_playback_requested">Requested: Automatic connection, %1$s, Automatic Video, no exact Audio</string>
+    <string name="controlled_playback_dns_current">Current network DNS</string>
+    <string name="controlled_playback_dns_hinet">HiNet (hinet/udp/4)</string>
+    <string name="controlled_playback_applied">Playback uses Media3 native default Video and Audio selection.</string>
+    <string name="controlled_playback_start">Start native development playback</string>
+    <string name="controlled_playback_stop_reason">Stopped: %1$s</string>
+    <string name="controlled_playback_retired">Application resource retirement observed</string>
+    <string name="controlled_playback_retirement_unconfirmed">Resource retirement unconfirmed</string>
+</resources>

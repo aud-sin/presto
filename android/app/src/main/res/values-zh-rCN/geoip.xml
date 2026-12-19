@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_geoip_title">在线 CDN 位置查询</string>
+    <string name="geoip_notice">启用后，Presto 可能在播放期间查询所使用的 CDN 服务器位置，即使未显示播放诊断信息。这些位置是由 FreeIPAPI 提供的估计结果。\n\nFreeIPAPI 会收到 CDN 服务器的 IP 地址，也能够获知你的公网 IP 地址、请求时间，以及提供服务所需的其他连接和请求信息。该服务可能保留请求日志，且未公开固定的日志保留期限。\n\nFreeIPAPI 的免费 API 服务器位于欧洲。你的请求信息可能在你所在国家或地区之外处理。\n\n此功能为可选功能，仅供年满 18 岁的用户使用。在共享设备上，此功能应仅由符合年龄条件的成年人启用和使用。当其他人员使用同一应用安装时，你的授权可能仍然有效。\n\n查询结果在本地最多缓存 24 小时。你可以随时在“设置 → 隐私”中撤回授权。这将清除本地查询缓存及保留的在线位置估计结果。Presto 的其他功能不受影响。\n\n撤回授权不会自动删除 FreeIPAPI 已持有的记录。\n\n选择同意即表示你确认已年满 18 岁，同意 FreeIPAPI 的使用条款，并同意上述数据传输。</string>
+    <string name="geoip_agree">同意</string>
+    <string name="geoip_decline">拒绝</string>
+    <string name="geoip_terms">FreeIPAPI 使用条款</string>
+    <string name="geoip_provider_policy">FreeIPAPI 隐私政策</string>
+    <string name="geoip_presto_policy">Presto 隐私政策</string>
+    <string name="settings_geoip_description">播放期间可能使用 FreeIPAPI 估计 CDN 服务器位置，即使未显示播放诊断信息。</string>
+    <string name="settings_geoip_withdrawal">关闭此功能将清除本地查询缓存及在线位置估计结果，不影响 Presto 的其他功能。</string>
+    <string name="settings_geoip_cleanup_failed">未能完整保存撤回授权的决定，或清除本地查询缓存。</string>
+    <string name="settings_licence_online_services">在线服务与数据来源\n\nFreeIPAPI\n\nPresto 可选择使用 FreeIPAPI 估计 CDN 服务器的位置。使用此服务须遵守其使用条款及隐私政策。\n\nhttps://freeipapi.com/\nhttps://freeipapi.com/terms\nhttps://freeipapi.com/privacy\n\nIP Geolocation by DB-IP\n\nFreeIPAPI 将 IP Geolocation by DB-IP 列为其数据来源之一。该数据来源采用 Creative Commons Attribution 4.0 International (CC BY 4.0) 许可证。\n\nhttps://db-ip.com/\nhttps://creativecommons.org/licenses/by/4.0/\n\nPresto 可能对地理名称进行规范化或本地化处理，以供界面展示。\n\nPresto 的 Apache-2.0 许可证适用于其自身软件，不对第三方服务或其数据重新授予许可。</string>
+    <string name="geoip_link_unavailable">无法打开此链接，你可以访问：\n%1$s</string>
+</resources>

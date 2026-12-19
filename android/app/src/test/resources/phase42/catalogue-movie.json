@@ -1,0 +1,34 @@
+{
+  "data": {
+    "content": {
+      "id": "umc.cmc.3t6dvnnr87zwd4wmvpdx5came",
+      "type": "Movie"
+    },
+    "canvas": {
+      "shelves": [
+        {
+          "id": "uts.col.Trailers.umc.cmc.3t6dvnnr87zwd4wmvpdx5came",
+          "items": [
+            {
+              "type": "Preview",
+              "targetType": "Movie",
+              "id": "preview.movie.fixture",
+              "title": "Trailer 2",
+              "playables": [
+                {"assets": {"hlsUrl": "https://play-edge.itunes.apple.com/fixture/master.m3u8?example=one%2Btwo"}}
+              ]
+            },
+            {
+              "type": "Preview",
+              "id": "preview.movie.teaser.fixture",
+              "title": "Teaser",
+              "playables": [
+                {"assets": {"hlsUrl": "https://play-edge.itunes.apple.com/fixture/teaser.m3u8"}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "ordering": {
+    "items": ["a", "b", "c", "d", "e"],
+    "seed": 2026,
+    "round": 2,
+    "scope": "dns|west|cdn.example",
+    "random": ["e", "b", "d", "a", "c"],
+    "alternating": ["e", "d", "c", "b", "a"]
+  },
+  "round_budget": {
+    "object_cap_bytes": 1048576,
+    "unique_jobs": 4,
+    "bytes_required": 4194304,
+    "requests_required": 4,
+    "complete_bytes_per_job": 3
+  },
+  "sha256": {
+    "payload_ascii": "abc",
+    "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  },
+  "delivery": {
+    "duration_seconds": 4,
+    "completion_seconds": 3,
+    "ratio": 0.75,
+    "on_time": true
+  },
+  "measurement_plan": {
+    "schema_version": 1,
+    "groups": [
+      {"id": "west", "profiles": ["hinet/tcp/4", "chongqing/udp/4"]},
+      {"id": "east", "profiles": ["alidns/tcp/4", "hinet/udp/4", "chongqing/udp/4"]}
+    ],
+    "seed": 2026,
+    "selection": {
+      "programme_id": "show.fixture",
+      "preview_id": "preview.fixture",
+      "stable_variant_id": "video.fixture",
+      "resolution": [3840, 1600],
+      "codecs": "hvc1.2.4,dvh1.05.06",
+      "video_range": "PQ",
+      "pathways": ["ap"],
+      "sequences": [23, 21]
+    },
+    "controls": ["chongqing/udp/4"],
+    "mode": "standard",
+    "rounds": 2,
+    "segments": 2,
+    "families": [4],
+    "record_types": ["A"],
+    "order": "random",
+    "screen_hostname": null,
+    "max_bytes": 33554432,
+    "max_requests": 40,
+    "request_timeout_s": 1.25,
+    "dns_timeout_s": 0.5,
+    "max_segment_bytes": 1048576,
+    "quick_range_bytes": null,
+    "pace_s": 0.002,
+    "verify_hashes": false,
+    "steering": {
+      "reloads": 0,
+      "timeout_s": 8,
+      "max_wait_s": 600,
+      "pathway_hint": null,
+      "throughput_bps": null,
+      "only": false
+    },
+    "external_attribution": false
+  },
+  "plan_order": [
+    {"round": 1, "group": "west", "dns": [0, 1], "peers": [1, 0, 1, 0]},
+    {"round": 1, "group": "east", "dns": [0, 1, 2], "peers": [0, 1, 0, 1]},
+    {"round": 2, "group": "west", "dns": [0, 1], "peers": [1, 0, 1, 0]},
+    {"round": 2, "group": "east", "dns": [1, 2, 0], "peers": [0, 1, 1, 0]}
+  ],
+  "resolver_statistics": {
+    "profiles": ["chongqing/udp/4", "hinet/udp/4", "alidns/udp/4", "cloudflare/udp/4"],
+    "hostnames": ["edge.apple.com", "other.apple.com"],
+    "duration_s": 4,
+    "rounds": [
+      {
+        "status": "finished",
+        "hosts": [0, 1],
+        "jobs": [
+          {"host": 0, "peer": 1, "profiles": [0, 1, 2], "status": "complete", "seconds": 1, "bytes": 1000000},
+          {"host": 0, "peer": 2, "profiles": [0], "status": "complete", "seconds": 1, "bytes": 1000000},
+          {"host": 0, "peer": 3, "profiles": [0], "status": "complete", "seconds": 1, "bytes": 1000000},
+          {"host": 0, "peer": 4, "profiles": [0], "status": "complete", "seconds": 1, "bytes": 1000000},
+          {"host": 0, "peer": 5, "profiles": [0], "status": "complete", "seconds": 1, "bytes": 1000000},
+          {"host": 1, "peer": 1, "profiles": [0], "status": "incomplete", "seconds": 3, "bytes": 125000},
+          {"host": 1, "peer": 2, "profiles": [1, 2], "status": "complete", "seconds": 6, "bytes": 1000000}
+        ]
+      },
+      {
+        "status": "finished",
+        "hosts": [0],
+        "jobs": [
+          {"host": 0, "peer": 1, "profiles": [0], "status": "complete", "seconds": 3.5, "bytes": 1000000},
+          {"host": 0, "peer": 2, "profiles": [1, 2], "status": "complete", "seconds": 2.5, "bytes": 1000000}
+        ]
+      },
+      {
+        "status": "finished",
+        "hosts": [0],
+        "no_dns_answer": [0, 3],
+        "jobs": [
+          {"host": 0, "peer": 2, "profiles": [1, 2], "status": "timeout", "seconds": 8, "bytes": 125000}
+        ]
+      },
+      {
+        "status": "deferred_budget",
+        "hosts": [0],
+        "jobs": [
+          {"host": 0, "peer": 1, "profiles": [0, 1, 2, 3], "status": "complete", "seconds": 0.25, "bytes": 1000000},
+          {"host": 0, "peer": 2, "profiles": [0, 1, 2], "status": "budget_limited", "seconds": 1, "bytes": 250000}
+        ]
+      },
+      {
+        "status": "interrupted",
+        "hosts": [0],
+        "jobs": [
+          {"host": 0, "peer": 1, "profiles": [0, 1, 2, 3], "status": "complete", "seconds": 0.25, "bytes": 1000000},
+          {"host": 0, "peer": 2, "profiles": [0, 1, 2], "status": "interrupted", "seconds": 2, "bytes": 125000}
+        ]
+      },
+      {
+        "status": "no_eligible_endpoints",
+        "hosts": [0],
+        "no_dns_answer": [0, 1, 2, 3],
+        "jobs": []
+      }
+    ],
+    "expected": {
+      "profiles": ["hinet/udp/4", "alidns/udp/4", "chongqing/udp/4", "cloudflare/udp/4"],
+      "ranks": [1, 1, 3, null],
+      "on_time_rates": [0.375, 0.375, 0.375, 0],
+      "http_rates": [0.5, 0.5, 0.375, 0],
+      "round_median_ratios": [0.75, 0.75, 0.5625, null],
+      "provisional": [true, true, false, true],
+      "on_time_segments": [2, 2, 6, 0],
+      "complete_segments": [3, 3, 6, 0],
+      "attempted_segment_slots": [4, 4, 7, 0],
+      "comparison_rounds": 4
+    }
+  }
+}
