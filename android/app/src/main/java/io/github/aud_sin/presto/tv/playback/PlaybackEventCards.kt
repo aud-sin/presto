@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.tv.material3.Text
 import io.github.aud_sin.presto.tv.R
+import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
 import io.github.aud_sin.presto.tv.ui.DarkColours
 import java.util.Locale
 
@@ -93,9 +94,10 @@ private fun EventCard(units: PlaybackUnits, event: PlaybackEvent, focused: Boole
             stringResource(R.string.player_seconds_value, String.format(Locale.UK, "%.1f", it / 1_000.0))
         } ?: unknown
         is PlaybackEvent.Detail.QualityChanged -> {
-            val showDimensions = detail.previous.resolutionClass == detail.current.resolutionClass
-            stringResource(R.string.player_event_transition, eventQuality(detail.previous, showDimensions),
-                eventQuality(detail.current, showDimensions))
+            val showDimensions = detail.previous != detail.current &&
+                detail.previous.resolutionClass == detail.current.resolutionClass
+            stringResource(R.string.player_event_transition, eventQuality(detail.previous, showDimensions, detail.previousRange),
+                eventQuality(detail.current, showDimensions, detail.currentRange))
         }
         is PlaybackEvent.Detail.AudioFormatChanged -> eventAudioFormat(detail.current)
         is PlaybackEvent.Detail.AudioTrackChanged -> stringResource(R.string.player_event_transition,
@@ -123,9 +125,16 @@ private fun EventCard(units: PlaybackUnits, event: PlaybackEvent, focused: Boole
 }
 
 @Composable
-private fun eventQuality(quality: VideoQuality, showDimensions: Boolean): String =
-    quality.resolutionClass?.takeUnless { showDimensions }
+private fun eventQuality(quality: VideoQuality, showDimensions: Boolean, range: SetupVideoRange?): String {
+    val dimensions = quality.resolutionClass?.takeUnless { showDimensions }
         ?: stringResource(R.string.player_resolution_value, quality.width, quality.height)
+    val rangeName = when (range) {
+        SetupVideoRange.DOLBY_VISION -> stringResource(R.string.playback_dolby_vision)
+        SetupVideoRange.UNKNOWN, null -> null
+        else -> range.displayName
+    }
+    return listOfNotNull(dimensions, rangeName).joinToString(" · ")
+}
 
 @Composable
 private fun eventAudioFormat(format: AudioInputFormat): String = listOfNotNull(

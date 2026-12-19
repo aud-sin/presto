@@ -1,5 +1,12 @@
 # Changelog
 
+## Android TV v0.2.1
+
+- Enhanced HDR and Dolby Vision dynamic range identification.
+- Added dynamic range to Playback Diagnostics and video quality change events.
+- Added dynamic range and applicable profiles to Playback Reports.
+- Improved declared bandwidth association and video field presentation.
+
 ## Android TV v0.2.0
 
 - First public Android TV release with Benchmark, Playback, History, Network Diagnostics and Settings.

@@ -410,7 +410,8 @@ internal class NativeExactSelection(private val initial: ExactMediaSelection, pr
     }
 
     /** Create an observation for the currently applied renderer stream and selection epoch. */
-    fun receiveSamples(id: MediaPeriodId, group: TrackGroup, nativeCurrent: () -> Boolean): ((Uri?, Long?) -> Unit)? {
+    fun receiveSamples(id: MediaPeriodId, group: TrackGroup, videoColour: () -> VideoColourEvidence? = { null },
+        nativeCurrent: () -> Boolean): ((Uri?, Long?) -> Unit)? {
         val expected = applied?.takeIf { it.period === id } ?: return null
         if (expected.members(group).isEmpty()) return null
         val video = group.type == C.TRACK_TYPE_VIDEO
@@ -430,7 +431,16 @@ internal class NativeExactSelection(private val initial: ExactMediaSelection, pr
             val candidate = streamOrigins[group.type]?.get(playlist?.toString())?.takeIf { it.first.group === group }
             if (candidate != null && timeUs != null) stalls?.consumed(id, group.type)
             val observed = if (video) previous.effectiveVideoSample else previous.effectiveAudioSample
-            if (candidate?.first?.index == observed?.index && candidate?.second?.key == observed?.key) return@receive
+            val sameOrigin = candidate?.first?.index == observed?.index && candidate?.second?.key == observed?.key
+            if (sameOrigin) {
+                val member = currentMembers[group.type]
+                if (video && member?.epoch == epoch && member.consumedVideoColour != videoColour() && current()) {
+                    val updated = member.copy(consumedVideoColour = videoColour(), detailsAtMs = SystemClock.elapsedRealtime())
+                    currentMembers[group.type] = updated
+                    receiveMember?.invoke(true, epoch, updated)
+                }
+                return@receive
+            }
             if (!current()) {
                 invalidateSamples()
                 evidence.update { it.stale() }
@@ -453,7 +463,8 @@ internal class NativeExactSelection(private val initial: ExactMediaSelection, pr
                         it.width > 0 && it.height > 0 }?.let { VideoQuality(it.width, it.height) }
                     val member = EffectiveMediaMember(video, epoch, identity, sample.key.streamIndex, sample.receivedAtMs,
                         audio?.ordinal, null, null, audio?.name?.value.safeTrackName(), audio?.language?.value.safeTrackName(),
-                        previousRendition = predecessor?.rendition, nativeVideoQuality = nativeQuality)
+                        previousRendition = predecessor?.rendition, nativeVideoQuality = nativeQuality,
+                        consumedVideoColour = videoColour().takeIf { video })
                     if (video) qualifyVariant(member, sample, sample.receivedAtMs) else member
                 } else null
                 if (member != null) currentMembers[group.type] = member else currentMembers.remove(group.type)
@@ -532,14 +543,7 @@ internal class NativeExactSelection(private val initial: ExactMediaSelection, pr
     private fun qualifyVariant(member: EffectiveMediaMember, sample: EffectiveNativeSample, atMs: Long): EffectiveMediaMember {
         val declarations = initial.material.declarations
         val variants = declarations.variants.filter { it.ordinal in sample.declarations }
-        val audioOrdinal = currentMembers[C.TRACK_TYPE_AUDIO]?.declaration
-        val matchedAudio = declarations.audio.singleOrNull { it.ordinal == audioOrdinal }
-        val matched = variants.singleOrNull() ?: matchedAudio?.let { audio ->
-            val associated = declarations.variantsFor(audio)
-            variants.singleOrNull { it in associated }
-        }
-        return member.copy(declaration = matched?.ordinal, averageBps = matched?.averageBandwidth?.value.reportBandwidth(),
-            peakBps = matched?.bandwidth?.value.reportBandwidth(), detailsAtMs = atMs)
+        return member.withVideoDeclaration(declarations, variants, currentMembers[C.TRACK_TYPE_AUDIO]?.declaration, atMs)
     }
 
     private fun refreshVariant(sample: EffectiveNativeSample) {

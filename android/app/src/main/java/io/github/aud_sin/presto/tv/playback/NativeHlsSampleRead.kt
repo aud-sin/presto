@@ -125,11 +125,15 @@ internal class NativeHlsObservedStream(val child: SampleStream, val group: Track
     var receive: ((Uri?, Long?) -> Unit)? = null
     var receiveChunk: ((NativeHlsConsumedChunk) -> Unit)? = null
     private var lastComplete: MediaChunk? = null
+    // A format read establishes the format of subsequent sample reads on this child stream.
+    var videoColour: VideoColourEvidence? = null
+        private set
 
     fun detach() {
         receive = null
         receiveChunk = null
         lastComplete = null
+        videoColour = null
     }
 
     override fun getFlags(): Int = child.flags
@@ -140,6 +144,9 @@ internal class NativeHlsObservedStream(val child: SampleStream, val group: Track
         val omitted = flags and SampleStream.FLAG_OMIT_SAMPLE_DATA != 0
         val before = if (listener != null && !peeking && !omitted) read?.before() else null
         val result = child.readData(holder, buffer, flags)
+        if (listener != null && !peeking && result == C.RESULT_FORMAT_READ && group.type == C.TRACK_TYPE_VIDEO) {
+            videoColour = holder.format?.videoColourEvidence()
+        }
         if (listener != null && listener === receive && !peeking && result == C.RESULT_BUFFER_READ) {
             if (omitted || buffer.isEndOfStream) listener(null, null)
             else {

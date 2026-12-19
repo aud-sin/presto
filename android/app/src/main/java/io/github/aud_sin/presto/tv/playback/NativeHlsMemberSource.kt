@@ -217,7 +217,7 @@ internal class NativeHlsMemberSource(
                         tracker, current, receiveChunk)
                     return@forEach
                 }
-                stream.receive = exact?.receiveSamples(id, stream.group, current)
+                stream.receive = exact?.receiveSamples(id, stream.group, { stream.videoColour }, current)
                 if (receiveChunk != null) stream.receiveChunk = { chunk ->
                     exact?.segmentMember(id, stream.group, chunk.playlist)?.let { member ->
                         val segment = chunk.logicalSegment(tracker, member)

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.github.aud_sin.presto.tv.R
+import io.github.aud_sin.presto.tv.playback.localisedVideoLabel
 import io.github.aud_sin.presto.tv.playback.history.PlaybackHistoryRecord
 import io.github.aud_sin.presto.tv.playback.history.PlaybackReport
 import io.github.aud_sin.presto.tv.playback.history.PlaybackReportOutcome
@@ -348,6 +349,7 @@ private fun PlaybackExperience(report: PlaybackReport, date: String?) {
     } else null
     val quality = report.text(ReportField.VIDEO_QUALITY)
     val video = quality ?: resolution ?: report.text(ReportField.VIDEO_CODEC)
+        ?.localisedVideoLabel(stringResource(R.string.playback_dolby_vision))
     val audio = report.text(ReportField.AUDIO_TRACK) ?: report.text(ReportField.AUDIO_CODEC) ?: report.text(ReportField.AUDIO_LAYOUT)
     HistoryFact(R.string.playback_history_last_video, video ?: unknown)
     HistoryFact(R.string.playback_history_last_audio, audio ?: unknown)

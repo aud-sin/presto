@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylistTracker
 import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
 import io.github.aud_sin.presto.tv.measurement.HlsLogicalIdentity
+import io.github.aud_sin.presto.tv.measurement.HlsManifest
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicReference
 
@@ -24,6 +25,8 @@ internal class NativeMediaConsumption(
     private val predecessors = mutableMapOf<Int, EffectiveMediaMember>()
     private val pendingManual = AtomicReference(emptySet<Int>())
     private var nextEpoch = 0L
+    private var videoOrigin: Origin? = null
+    private var audioManifest: HlsManifest? = null
 
     fun manualSelection(roles: Set<Int>) {
         pendingManual.updateAndGet { it + roles }
@@ -44,7 +47,9 @@ internal class NativeMediaConsumption(
         epochs.remove(type)
         val previous = current.remove(type) ?: predecessors[type]
         if (rememberPrevious && previous != null) predecessors[type] = previous else predecessors.remove(type)
+        if (type == C.TRACK_TYPE_VIDEO) videoOrigin = null else audioManifest = null
         publish(type == C.TRACK_TYPE_VIDEO, ++nextEpoch, null)
+        if (type == C.TRACK_TYPE_AUDIO) refreshVideoDeclaration()
     }
 
     fun bind(stream: NativeHlsObservedStream, id: MediaPeriodId, members: List<NativeHlsMemberAssociation.Received>,
@@ -66,26 +71,34 @@ internal class NativeMediaConsumption(
             if (candidate == null) {
                 if (before != null) {
                     current.remove(type)
+                    if (video) videoOrigin = null else audioManifest = null
                     publish(video, epoch, null)
+                    if (!video) refreshVideoDeclaration()
                 }
                 return@receive
             }
             val from = candidate.origin
             val rendition = renditionIds.getOrPut(candidate.member.identity) { renditionIds.size.toLong() + 1 }
-            if (before?.rendition == rendition && before.origin == from.key.streamIndex) return@receive
+            if (before?.rendition == rendition && before.origin == from.key.streamIndex &&
+                before.consumedVideoColour == stream.videoColour) return@receive
             val manifest = candidate.member.material.declarations
             val audio = manifest.audio.singleOrNull { !video && it.uri === from.reference }
-            val videoRow = manifest.variants.singleOrNull { video && it.uri in from.declarations }
             val format = stream.group.getFormat(candidate.member.trackIndex)
-            val member = EffectiveMediaMember(video, epoch, rendition, from.key.streamIndex, SystemClock.elapsedRealtime(),
-                audio?.ordinal ?: videoRow?.ordinal, videoRow?.averageBandwidth?.value.reportBandwidth(),
-                videoRow?.bandwidth?.value.reportBandwidth(), audio?.name?.value.safeTrackName(),
-                audio?.language?.value.safeTrackName(), previousRendition = predecessors.remove(type)?.rendition,
+            val now = SystemClock.elapsedRealtime()
+            val sameOrigin = before?.rendition == rendition && before.origin == from.key.streamIndex
+            val member = EffectiveMediaMember(video, epoch, rendition, from.key.streamIndex,
+                if (sameOrigin) checkNotNull(before).atMs else now,
+                audio?.ordinal, null, null, audio?.name?.value.safeTrackName(),
+                audio?.language?.value.safeTrackName(), previousRendition = if (sameOrigin) before?.previousRendition
+                    else predecessors.remove(type)?.rendition,
                 nativeVideoQuality = format.takeIf { video && it.width > 0 && it.height > 0 }?.let {
                     VideoQuality(it.width, it.height)
-                })
-            current[type] = member
-            publish(video, epoch, member)
+                }, detailsAtMs = now, consumedVideoColour = stream.videoColour)
+            if (video) videoOrigin = candidate else audioManifest = manifest
+            val qualified = if (video) qualifyVideo(member, candidate, now) else member
+            current[type] = qualified
+            publish(video, epoch, qualified)
+            if (!video) refreshVideoDeclaration()
         }
         stream.receiveChunk = { chunk ->
             val member = current[type]?.takeIf { it.epoch == epoch && nativeCurrent() &&
@@ -93,5 +106,22 @@ internal class NativeMediaConsumption(
             }
             receiveChunk(chunk, member?.let { chunk.logicalSegment(tracker, it) })
         }
+    }
+
+    private fun qualifyVideo(member: EffectiveMediaMember, candidate: Origin, atMs: Long): EffectiveMediaMember {
+        val manifest = candidate.member.material.declarations
+        val variants = manifest.variants.filter { it.uri in candidate.origin.declarations }
+        val audio = current[C.TRACK_TYPE_AUDIO]?.declaration.takeIf { audioManifest === manifest }
+        return member.withVideoDeclaration(manifest, variants, audio, atMs)
+    }
+
+    private fun refreshVideoDeclaration() {
+        val before = current[C.TRACK_TYPE_VIDEO] ?: return
+        val origin = videoOrigin ?: return
+        val qualified = qualifyVideo(before, origin, before.detailsAtMs)
+        if (before == qualified) return
+        val updated = qualified.copy(detailsAtMs = SystemClock.elapsedRealtime())
+        current[C.TRACK_TYPE_VIDEO] = updated
+        publish(true, updated.epoch, updated)
     }
 }

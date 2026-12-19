@@ -12,7 +12,7 @@ Presto 提供两个相互独立的客户端：Android TV 原生应用及 Windows
 
 ## Android TV
 
-Presto for Android TV v0.2.0 将受控媒体交付测量及播放诊断带到电视上，提供专为遥控器操作设计的原生界面。
+Presto for Android TV v0.2.1 将受控媒体交付测量及播放诊断带到电视上，提供专为遥控器操作设计的原生界面。本次更新增强 HDR 动态范围识别，并在播放诊断和报告中展示动态范围。
 
 ### 性能测试
 

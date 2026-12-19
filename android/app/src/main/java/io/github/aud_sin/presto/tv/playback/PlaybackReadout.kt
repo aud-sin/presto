@@ -8,6 +8,7 @@ import io.github.aud_sin.presto.tv.measurement.CurrentNetworkDns
 import io.github.aud_sin.presto.tv.measurement.DnsSelection
 import io.github.aud_sin.presto.tv.measurement.DnsStatus
 import io.github.aud_sin.presto.tv.measurement.family
+import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
 import java.util.Locale
 
 internal data class PlaybackTimelineValues(
@@ -91,6 +92,16 @@ internal fun RendererInput.videoCodec(): String? = when (mimeType) {
     "video/x-vnd.on2.vp9" -> "VP9"
     "video/dolby-vision" -> "Dolby Vision"
     else -> null
+}
+
+/** Localise the canonical video label in a field or a stored quality transition endpoint. */
+internal fun String.localisedVideoLabel(dolbyVisionName: String): String {
+    val canonical = SetupVideoRange.DOLBY_VISION.displayName
+    return when {
+        this == canonical -> dolbyVisionName
+        endsWith(" · $canonical") -> removeSuffix(canonical) + dolbyVisionName
+        else -> this
+    }
 }
 
 internal fun RendererInput.audioCodec(): String? = audioCodecName(mimeType)

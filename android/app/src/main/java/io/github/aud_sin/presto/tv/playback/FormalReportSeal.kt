@@ -18,6 +18,7 @@ import io.github.aud_sin.presto.tv.playback.history.ReportNetwork
 import io.github.aud_sin.presto.tv.playback.history.ReportSource
 import io.github.aud_sin.presto.tv.playback.history.ReportState
 import io.github.aud_sin.presto.tv.playback.history.ReportValue
+import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
 import java.util.UUID
 
 /** Project the sealed Attempt and passive delivery evidence without retaining their native owners. */
@@ -55,6 +56,17 @@ internal fun sealFormalReport(id: UUID, confirmedAtMs: Long, content: ReportCont
         val audio = state.audioInput.takeIf { state.audioInputAtMs?.let { it <= terminal.cutOffMs } == true }
         text(ReportField.VIDEO_QUALITY, video?.videoQuality()?.resolutionClass)
         text(ReportField.VIDEO_CODEC, video?.videoCodec())
+        state.videoRange?.let { observed ->
+            val classification = observed.classification
+            if (classification.range != SetupVideoRange.UNKNOWN) {
+                put(ReportField.VIDEO_DYNAMIC_RANGE, ReportFact(ReportState.EXACT,
+                    ReportValue.Text(classification.range.displayName), observed.source, observed.association))
+            }
+            classification.profile?.let { profile ->
+                put(ReportField.VIDEO_PROFILE, ReportFact(ReportState.EXACT,
+                    ReportValue.Text("Profile $profile"), observed.source, observed.association))
+            }
+        }
         whole(ReportField.VIDEO_WIDTH, video?.width?.toLong(), ReportSource.RENDERER_INPUT)
         whole(ReportField.VIDEO_HEIGHT, video?.height?.toLong(), ReportSource.RENDERER_INPUT)
         video?.frameRate?.toDouble()?.takeIf { it > 0 && it.isFinite() }?.let {
@@ -114,8 +126,10 @@ private fun PlaybackEvent.reportEvent(originMs: Long): ReportEvent {
         is PlaybackEvent.Detail.Error -> ReportEvent(ReportEventKind.ERROR, ReportSource.TERMINAL_DECISION, position,
             elapsed((occurrence as? PlaybackEvent.Occurrence.TerminalDecision)?.decidedAtMs),
             errorCode = observed.code?.takeIf { it >= 0 })
-        is PlaybackEvent.Detail.QualityChanged -> ReportEvent(ReportEventKind.VIDEO_QUALITY_CHANGED, ReportSource.RENDERER_INPUT,
-            position, null, previous = observed.previous.reportDimensions(), current = observed.current.reportDimensions())
+        is PlaybackEvent.Detail.QualityChanged -> ReportEvent(ReportEventKind.VIDEO_QUALITY_CHANGED,
+            if (occurrence is PlaybackEvent.Occurrence.SampleRead) ReportSource.LOGICAL_MEDIA else ReportSource.RENDERER_INPUT,
+            position, null, previous = observed.previous.reportDimensions(observed.previousRange),
+            current = observed.current.reportDimensions(observed.currentRange))
         is PlaybackEvent.Detail.AudioFormatChanged -> ReportEvent(ReportEventKind.AUDIO_FORMAT_CHANGED, ReportSource.RENDERER_INPUT,
             position, null, previous = observed.previous.reportFormat(), current = observed.current.reportFormat())
         is PlaybackEvent.Detail.AudioTrackChanged -> ReportEvent(ReportEventKind.AUDIO_TRACK_CHANGED, ReportSource.LOGICAL_MEDIA,
@@ -125,7 +139,8 @@ private fun PlaybackEvent.reportEvent(originMs: Long): ReportEvent {
     }
 }
 
-private fun VideoQuality.reportDimensions() = "${width}×${height}"
+private fun VideoQuality.reportDimensions(range: SetupVideoRange?) =
+    listOfNotNull("${width}×${height}", range?.displayName).joinToString(" · ")
 
 private fun AudioInputFormat.reportFormat() = listOfNotNull(
     mimeType.takeIf { it.matches(Regex("audio/[A-Za-z0-9.+-]{1,70}")) },

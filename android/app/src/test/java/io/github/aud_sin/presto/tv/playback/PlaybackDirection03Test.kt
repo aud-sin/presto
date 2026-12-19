@@ -5,18 +5,23 @@ import io.github.aud_sin.presto.tv.R
 import io.github.aud_sin.presto.tv.ui.playbackReportNumber
 import java.util.Locale
 import io.github.aud_sin.presto.tv.measurement.CurrentNetworkDns
+import io.github.aud_sin.presto.tv.measurement.parseHlsManifest
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import io.github.aud_sin.presto.tv.network.LocalLinkDetails
 import io.github.aud_sin.presto.tv.network.LocalPrivateDns
 import io.github.aud_sin.presto.tv.playback.history.PlaybackReportJson
 import io.github.aud_sin.presto.tv.playback.history.ReportContent
 import io.github.aud_sin.presto.tv.playback.history.ReportEventKind
 import io.github.aud_sin.presto.tv.playback.history.ReportField
+import io.github.aud_sin.presto.tv.playback.history.ReportSource
 import io.github.aud_sin.presto.tv.playback.history.ReportState
+import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
 import io.github.aud_sin.presto.tv.playback.history.ReportValue
 import java.util.UUID
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackDirection03Test {
@@ -245,6 +250,141 @@ class PlaybackDirection03Test {
         val decoded = PlaybackReportJson.decode(encoded)
         assertEquals(sealed.facts, decoded.facts)
         assertEquals(sealed.events, decoded.events)
+    }
+
+    @Test fun rangeFollowsConsumedIdentityEvenWhenResolutionAndRendererCallbacksLag() {
+        val runtime = Runtime(earlierCutOff = 185, typedMedia = true)
+        val period = Any()
+        fun renderer(at: Long, mime: String, codecs: String? = null) = runtime.emit(PlaybackObservation.Input(true,
+            RendererInput(mime, codecs, 3840, 2160, null), RendererEvidence(runtime.media, period, at)))
+        renderer(115, "video/dolby-vision", "dvh1.08.06")
+        assertEquals(SetupVideoRange.DOLBY_VISION, runtime.state.videoRange?.classification?.range)
+        val dv = EffectiveMediaMember(true, 1, 1, 1, 120, 4, null, null, null, null,
+            nativeVideoQuality = VideoQuality(3840, 2160),
+            videoDeclaration = VideoRangeDeclaration(supplementalCodecs = listOf("dvh1.08.06/db4h"), videoRange = "PQ"))
+        runtime.member(dv)
+        assertEquals(8, runtime.state.videoRange?.classification?.profile)
+        val plus = dv.copy(rendition = 2, origin = 2, atMs = 140, detailsAtMs = 140, declaration = 5,
+            videoDeclaration = VideoRangeDeclaration(supplementalCodecs = listOf("hvc1.2.4.L153.B0/cdm4"), videoRange = "PQ"))
+        runtime.member(plus)
+        renderer(145, "video/dolby-vision", "dvh1.08.06")
+        assertEquals(SetupVideoRange.HDR10_PLUS, runtime.state.videoRange?.classification?.range)
+        runtime.now = 150
+        runtime.emit(PlaybackObservation.State(runtime.state.engine.copy(canSeek = true)))
+        assertTrue(runtime.attempt.commitSeek(500))
+        assertNull(runtime.state.videoRange)
+        runtime.emit(PlaybackObservation.Member(true, runtime.media, 2, null))
+        runtime.member(plus)
+        assertNull(runtime.state.videoRange)
+        val sdr = plus.copy(epoch = 3, rendition = 3, atMs = 170, detailsAtMs = 170, declaration = 6,
+            videoDeclaration = VideoRangeDeclaration(videoRange = "SDR"))
+        runtime.member(sdr)
+        assertEquals(SetupVideoRange.SDR, runtime.state.videoRange?.classification?.range)
+        renderer(175, "video/hevc")
+        assertEquals(SetupVideoRange.SDR, runtime.state.videoRange?.classification?.range)
+        runtime.member(dv.copy(epoch = 4, atMs = 190, detailsAtMs = 190))
+        runtime.now = 200
+        runtime.attempt.stop()
+        val binding = PlaybackNetworkBinding(Any(), LocalLinkDetails(null, emptyList(), emptyList(),
+            LocalPrivateDns(null), emptyList()), CurrentNetworkDns)
+        val report = sealFormalReport(UUID.randomUUID(), 100, ReportContent("Programme", "Preview", null, null),
+            runtime.state, null, binding)
+        val range = report.facts.getValue(ReportField.VIDEO_DYNAMIC_RANGE)
+        assertEquals(ReportValue.Text("SDR"), range.value)
+        assertEquals(ReportSource.ORIGINAL_DECLARATION, range.source)
+        assertEquals(3L, range.association)
+        assertEquals(ReportState.UNKNOWN, report.facts.getValue(ReportField.VIDEO_PROFILE).state)
+        val transitions = report.events.filter { it.kind == ReportEventKind.VIDEO_QUALITY_CHANGED }
+        assertEquals(listOf("3840×2160 · Dolby Vision", "3840×2160 · HDR10+"), transitions.map { it.previous })
+        assertEquals(listOf("3840×2160 · HDR10+", "3840×2160 · SDR"), transitions.map { it.current })
+        assertTrue(transitions.all { it.source == ReportSource.LOGICAL_MEDIA })
+        assertEquals(report.facts, PlaybackReportJson.decode(PlaybackReportJson.encode(report)).facts)
+    }
+
+    @Test fun changedAudioQualifiesTheUniqueOriginalVideoDeclarationWithoutResettingItsWindow() {
+        val manifest = parseHlsManifest("""
+            #EXTM3U
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aac",NAME="English",URI="audio-aac.m3u8"
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="dolby",NAME="English",URI="audio-dolby.m3u8"
+            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="other",NAME="English",URI="audio-other.m3u8"
+            #EXT-X-STREAM-INF:BANDWIDTH=900000,AVERAGE-BANDWIDTH=700000,RESOLUTION=1920x1080,CODECS="hvc1.2.4.L153.B0,mp4a.40.2",VIDEO-RANGE=PQ,AUDIO="aac"
+            video.m3u8
+            #EXT-X-STREAM-INF:BANDWIDTH=1200000,AVERAGE-BANDWIDTH=1000000,RESOLUTION=1920x1080,CODECS="hvc1.2.4.L153.B0,ec-3",VIDEO-RANGE=PQ,AUDIO="dolby"
+            video.m3u8
+        """.trimIndent(), "https://fixture.apple.com/master.m3u8".toHttpUrl())
+        val rows = manifest.variants
+        val member = EffectiveMediaMember(true, 1, 1, 1, 120, null, null, null, null, null)
+        val initially = member.withVideoDeclaration(manifest, rows, null, 120)
+        assertNull(initially.averageBps)
+        val aac = initially.withVideoDeclaration(manifest, rows, manifest.audio.first().ordinal, 130)
+        assertEquals(700_000L, aac.averageBps)
+        assertEquals(900_000L, aac.peakBps)
+        assertEquals(rows.first().ordinal, aac.declaration)
+        val dolby = aac.withVideoDeclaration(manifest, rows, manifest.audio[1].ordinal, 140)
+        assertEquals(1_000_000L, dolby.averageBps)
+        assertEquals(1_200_000L, dolby.peakBps)
+        assertEquals(rows[1].ordinal, dolby.declaration)
+        assertTrue(aac.sameWindow(dolby))
+        val unknown = dolby.withVideoDeclaration(manifest, rows, manifest.audio[2].ordinal, 150)
+        assertNull(unknown.averageBps)
+        assertNull(unknown.peakBps)
+        assertNull(unknown.declaration)
+        assertEquals(SetupVideoRange.PQ, classifyVideoRange(requireNotNull(dolby.videoDeclaration)).range)
+        val runtime = Runtime(typedMedia = true)
+        runtime.member(initially)
+        runtime.member(aac)
+        runtime.member(dolby)
+        runtime.member(unknown)
+        assertNull(runtime.state.videoMedia.member?.averageBps)
+        runtime.now = 160
+        runtime.attempt.stop()
+        assertEquals(1_000_000L, runtime.state.videoMedia.member?.averageBps)
+    }
+
+    @Test fun oneEventCombinesResolutionAndRangeAndIgnoresSameMemberEvidenceRefinement() {
+        val runtime = Runtime(typedMedia = true)
+        val period = Any()
+        fun renderer(width: Int, height: Int, at: Long) = runtime.emit(PlaybackObservation.Input(true,
+            RendererInput("video/hevc", null, width, height, null), RendererEvidence(runtime.media, period, at)))
+        val original = EffectiveMediaMember(true, 1, 1, 1, 120, 4, null, null, null, null,
+            nativeVideoQuality = VideoQuality(3840, 2160), videoDeclaration = VideoRangeDeclaration(videoRange = "PQ"))
+        runtime.member(original)
+        renderer(3840, 2160, 121)
+        runtime.member(original.copy(detailsAtMs = 130, consumedVideoColour = VideoColourEvidence(
+            bt2020 = true, transfer = VideoTransfer.PQ, lumaBitDepth = 10, staticHdrMetadata = true)))
+        assertTrue(runtime.state.events.isEmpty())
+        runtime.member(original.copy(epoch = 2, rendition = 2, nativeVideoQuality = VideoQuality(1920, 1080),
+            atMs = 140, detailsAtMs = 140, videoDeclaration = VideoRangeDeclaration(videoRange = "SDR")))
+        assertTrue(runtime.state.events.isEmpty())
+        renderer(1920, 1080, 150)
+        val event = runtime.state.events.single()
+        val detail = event.detail as PlaybackEvent.Detail.QualityChanged
+        assertEquals(SetupVideoRange.HDR10, detail.previousRange)
+        assertEquals(SetupVideoRange.SDR, detail.currentRange)
+        assertEquals(3840, detail.previous.width)
+        assertEquals(1920, detail.current.width)
+        assertEquals(PlaybackEvent.Occurrence.SampleRead(150), event.occurrence)
+    }
+
+    @Test fun reportPreservesDolbyProfileAndItsDeclarationAssociationAfterInvalidation() {
+        val runtime = Runtime(typedMedia = true)
+        val member = EffectiveMediaMember(true, 1, 9, 2, 120, 4, null, null, null, null,
+            videoDeclaration = VideoRangeDeclaration(supplementalCodecs = listOf("dav1.10.08"), videoRange = "PQ"),
+            consumedVideoColour = VideoColourEvidence(transfer = VideoTransfer.PQ))
+        runtime.member(member)
+        runtime.emit(PlaybackObservation.Member(true, runtime.media, 2, null))
+        assertNull(runtime.state.videoRange)
+        runtime.now = 150
+        runtime.attempt.stop()
+        val binding = PlaybackNetworkBinding(Any(), LocalLinkDetails(null, emptyList(), emptyList(),
+            LocalPrivateDns(null), emptyList()), CurrentNetworkDns)
+        val report = sealFormalReport(UUID.randomUUID(), 100, ReportContent("Programme", "Preview", null, null),
+            runtime.state, null, binding)
+        val profile = report.facts.getValue(ReportField.VIDEO_PROFILE)
+        assertEquals(ReportValue.Text("Profile 10"), profile.value)
+        assertEquals(ReportSource.ORIGINAL_DECLARATION, profile.source)
+        assertEquals(9L, profile.association)
+        assertEquals(ReportValue.Text("Dolby Vision"), report.facts.getValue(ReportField.VIDEO_DYNAMIC_RANGE).value)
     }
 
     private fun audio(epoch: Long, rendition: Long, atMs: Long) = EffectiveMediaMember(false, epoch, rendition,

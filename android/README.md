@@ -1,6 +1,12 @@
 # Presto for Android TV
 
-Presto for Android TV v0.2.0 is a native Kotlin and Jetpack Compose for TV client. It contains the Benchmark and Playback workflows, History, read-only Network Diagnostics, Settings and offline tests of the Windows v0.2.0 measurement contract. The Windows CLI and Android TV client have independent runtimes, versions and builds.
+Presto for Android TV v0.2.1 is a native Kotlin and Jetpack Compose for TV client. It contains the Benchmark and Playback workflows, History, read-only Network Diagnostics, Settings and offline tests of the Windows v0.2.0 measurement contract. The Windows CLI and Android TV client have independent runtimes, versions and builds.
+
+## HDR diagnostics (v0.2.1)
+
+Playback Diagnostics and Reports identify the effective media dynamic range,
+with applicable Dolby Vision profiles in Reports. Video quality events include
+established dynamic range changes.
 
 ## Build and test
 

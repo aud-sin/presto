@@ -259,7 +259,7 @@ private class NativeAttemptPlayer(private val player: ExoPlayer, private val sou
             decoderReuseEvaluation: DecoderReuseEvaluation?) {
             if (!isCurrent(eventTime)) return
             val receipt = rendererEvidence(eventTime)
-            if (receipt != null) emit(PlaybackObservation.Input(true, format.rendererInput(), receipt))
+            if (receipt != null) emit(PlaybackObservation.Input(true, format.rendererInput(video = true), receipt))
             else emit(PlaybackObservation.VideoContinuityLost)
         }
 
@@ -267,7 +267,7 @@ private class NativeAttemptPlayer(private val player: ExoPlayer, private val sou
             decoderReuseEvaluation: DecoderReuseEvaluation?) {
             if (!isCurrent(eventTime)) return
             val receipt = rendererEvidence(eventTime)
-            if (receipt != null) emit(PlaybackObservation.Input(false, format.rendererInput(), receipt))
+            if (receipt != null) emit(PlaybackObservation.Input(false, format.rendererInput(video = false), receipt))
             else emit(PlaybackObservation.AudioContinuityLost)
         }
 
@@ -522,9 +522,9 @@ internal fun playbackLoadRole(dataType: Int, trackType: Int, codecs: String?, sa
     }
 }
 
-private fun Format.rendererInput() = RendererInput(sampleMimeType, codecs,
+private fun Format.rendererInput(video: Boolean) = RendererInput(sampleMimeType, codecs,
     width.takeIf { it > 0 }, height.takeIf { it > 0 }, channelCount.takeIf { it > 0 },
-    frameRate.takeIf { it.isFinite() && it > 0 }, sampleRate.takeIf { it > 0 })
+    frameRate.takeIf { it.isFinite() && it > 0 }, sampleRate.takeIf { it > 0 }, if (video) videoColourEvidence() else null)
 
 /** The presentation can attach a view while the attempt is valid. The owner detaches it before release. */
 @androidx.annotation.OptIn(UnstableApi::class)

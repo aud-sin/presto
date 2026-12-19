@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.github.aud_sin.presto.tv.R
+import io.github.aud_sin.presto.tv.playback.localisedVideoLabel
 import io.github.aud_sin.presto.tv.cdn.CdnProvider
 import io.github.aud_sin.presto.tv.cdn.EvidenceConfidence
 import io.github.aud_sin.presto.tv.playback.PlaybackCdnLocation
@@ -235,6 +236,8 @@ private fun factCell(field: ReportField, fact: ReportFact): ReportCell {
                     pluralStringResource(R.plurals.playback_history_frame_count, quantity, number) else number
                 ReportField.VIDEO_WIDTH, ReportField.VIDEO_HEIGHT -> stringResource(R.string.playback_report_pixels, number)
                 ReportField.VIDEO_FRAME_RATE -> stringResource(R.string.player_fps_value, number)
+                ReportField.VIDEO_CODEC, ReportField.VIDEO_DYNAMIC_RANGE ->
+                    number.localisedVideoLabel(stringResource(R.string.playback_dolby_vision))
                 ReportField.VIDEO_BITRATE_BPS, ReportField.VIDEO_AUDIO_BITRATE_BPS, ReportField.VARIANT_AVERAGE_BPS, ReportField.VARIANT_PEAK_BPS ->
                     stringResource(R.string.player_mbps_value, number)
                 ReportField.AUDIO_BITRATE_BPS -> stringResource(R.string.playback_report_kbps, number)
@@ -333,8 +336,13 @@ private fun ReportEventRow(event: ReportEvent) {
             style = MaterialTheme.typography.bodySmall, color = LocalPrestoColours.current.secondaryText)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(stringResource(event.kind.reportLabel()), style = MaterialTheme.typography.bodyLarge)
-            val transition = if (event.previous != null || event.current != null)
-                stringResource(R.string.player_event_transition, event.previous ?: unknown, event.current ?: unknown) else null
+            val dolbyVision = stringResource(R.string.playback_dolby_vision)
+            val previous = if (event.kind == ReportEventKind.VIDEO_QUALITY_CHANGED)
+                event.previous?.localisedVideoLabel(dolbyVision) else event.previous
+            val current = if (event.kind == ReportEventKind.VIDEO_QUALITY_CHANGED)
+                event.current?.localisedVideoLabel(dolbyVision) else event.current
+            val transition = if (previous != null || current != null)
+                stringResource(R.string.player_event_transition, previous ?: unknown, current ?: unknown) else null
             val duration = event.durationUs?.let {
                 stringResource(R.string.player_seconds_value, playbackReportDecimal(BigDecimal.valueOf(it, 6), locale))
             } ?: unknown.takeIf { event.kind == ReportEventKind.STARTED || event.kind == ReportEventKind.REBUFFERING }

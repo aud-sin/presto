@@ -1,5 +1,7 @@
 package io.github.aud_sin.presto.tv.playback.setup
 
+import io.github.aud_sin.presto.tv.playback.classifyVideoRange
+import io.github.aud_sin.presto.tv.playback.videoRangeEvidence
 import io.github.aud_sin.presto.tv.measurement.HlsLogicalIdentity
 import io.github.aud_sin.presto.tv.measurement.HlsAudioDeclaration
 import io.github.aud_sin.presto.tv.measurement.HlsManifest
@@ -97,14 +99,7 @@ internal class SetupCompatibility(
         val videos = withAudio.filter(::qualified).groupBy { it.video }.map { (track, matches) ->
             val rows = matches.map { it.variant }.distinct()
             val range = matches.map { pair ->
-                when {
-                    pair.videoCodec?.let { it.startsWith("dvh", true) || it.startsWith("dva", true) } == true ->
-                        SetupVideoRange.DOLBY_VISION
-                    pair.variant.videoRange.value == "HLG" -> SetupVideoRange.HLG
-                    pair.variant.videoRange.value == "PQ" -> SetupVideoRange.PQ
-                    pair.variant.videoRange.value == "SDR" -> SetupVideoRange.SDR
-                    else -> SetupVideoRange.UNKNOWN
-                }
+                classifyVideoRange(pair.variant.videoRangeEvidence()).range
             }.common() ?: SetupVideoRange.UNKNOWN
             SetupVideoOption(FixedSetupVideo(requireNotNull(track.identity)), rows.map { it.resolution.value }.common(),
                 range, track.declaredAverage(rows).bitsPerSecond, rows.map { it.frameRate.value }.common(),

@@ -1,5 +1,7 @@
 package io.github.aud_sin.presto.tv.playback
 
+import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
+
 /** Association and a receipt bound for an observation from an existing renderer stream. */
 internal data class RendererEvidence(val media: Any, val period: Any, val receivedAtMs: Long)
 
@@ -36,7 +38,8 @@ internal data class PlaybackEvent(
     sealed interface Detail {
         data class Started(val durationMs: Long?) : Detail
         data class QualityChanged(val previous: VideoQuality, val current: VideoQuality,
-            val previousEvidence: RendererEvidence) : Detail
+            val previousEvidence: RendererEvidence, val previousRange: SetupVideoRange? = null,
+            val currentRange: SetupVideoRange? = null) : Detail
         data class AudioFormatChanged(val previous: AudioInputFormat, val current: AudioInputFormat,
             val previousEvidence: RendererEvidence) : Detail
         data class AudioTrackChanged(val previous: EffectiveMediaMember, val current: EffectiveMediaMember) : Detail

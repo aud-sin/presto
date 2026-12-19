@@ -2,6 +2,7 @@ package io.github.aud_sin.presto.tv.playback
 
 import io.github.aud_sin.presto.tv.playback.history.ReportFact
 import io.github.aud_sin.presto.tv.playback.history.ReportSource
+import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -52,6 +53,7 @@ internal data class RendererInput(
     val channels: Int?,
     val frameRate: Float? = null,
     val sampleRate: Int? = null,
+    val videoColour: VideoColourEvidence? = null,
 )
 
 internal data class PlaybackTerminal(
@@ -77,6 +79,7 @@ internal data class PlaybackState(
     val audioInput: RendererInput? = null,
     val observedPositionAtMs: Long? = null,
     val videoInputAtMs: Long? = null,
+    val videoRange: ObservedVideoRange? = null,
     val audioInputAtMs: Long? = null,
     val videoMedia: PlaybackMediaReadout = PlaybackMediaReadout(),
     val audioMedia: PlaybackMediaReadout = PlaybackMediaReadout(),
@@ -110,7 +113,8 @@ internal class PlaybackAttempt(
     private val typedMedia: Boolean = false,
 ) {
     private data class Seek(val media: Any, val targetMs: Long, val settled: Boolean = false, val confirmed: Boolean = false)
-    private data class EffectiveVideo(val quality: VideoQuality, val evidence: RendererEvidence)
+    private data class EffectiveVideo(val quality: VideoQuality, val evidence: RendererEvidence, val range: SetupVideoRange?)
+    private data class QualifiedVideo(val processing: EffectiveVideo, val member: EffectiveMediaMember, val range: SetupVideoRange?)
     private data class EffectiveAudio(val format: AudioInputFormat, val evidence: RendererEvidence)
 
     private val mutableState = MutableStateFlow(PlaybackState(initiallyPlaying))
@@ -123,7 +127,7 @@ internal class PlaybackAttempt(
     private var waitingForSeekState = false
     private var host: Any? = null
     private var effectiveVideo: EffectiveVideo? = null
-    private var qualifiedVideo: EffectiveVideo? = null
+    private var qualifiedVideo: QualifiedVideo? = null
     private var effectiveAudio: EffectiveAudio? = null
     private var eventId = 0L
     private val videoMedia = PlaybackMediaDiagnostics(PlaybackLoadRole.VIDEO)
@@ -131,6 +135,10 @@ internal class PlaybackAttempt(
     private val drops = PlaybackRendererDrops()
     private val stalls = PlaybackStalls()
     private val videoHistory = mutableListOf<Pair<Long, RendererInput>>()
+    private val videoRangeHistory = mutableListOf<Pair<Long, ObservedVideoRange?>>()
+    // Once sample association begins, an asynchronous Renderer callback cannot identify its current epoch.
+    private var observedVideoMember = false
+    private var videoRangeBoundaryMs = playConfirmedAtMs ?: 0L
     private val audioHistory = mutableListOf<Pair<Long, RendererInput>>()
     private val sessionMedia = Any()
     private var intentBoundaryMs = playConfirmedAtMs ?: 0
@@ -218,7 +226,7 @@ internal class PlaybackAttempt(
         intentBoundaryMs = elapsedMs()
         invalidateMembers()
         publish(closeStall(current, intentBoundaryMs, interrupted = true).copy(
-            videoMedia = videoMedia.current, audioMedia = audioMedia.current,
+            videoMedia = videoMedia.current, audioMedia = audioMedia.current, videoRange = null,
             engine = current.engine.withoutBuffer(), previewPositionMs = null, previewOriginMs = null,
             committedSeekMs = positionMs, discontinuity = null, positionRevision = current.positionRevision + 1))
         if (seek === committed) player?.seek(positionMs)
@@ -287,6 +295,7 @@ internal class PlaybackAttempt(
                     if (!observation.seek) invalidateMembers()
                     publish(closeStall(current, intentBoundaryMs, interrupted = true).copy(discontinuity = observation,
                         videoMedia = videoMedia.current, audioMedia = audioMedia.current,
+                        videoRange = current.videoRange.takeIf { observation.seek && !waitingForSeekState },
                         positionRevision = current.positionRevision + 1))
                 }
             }
@@ -295,7 +304,8 @@ internal class PlaybackAttempt(
             is PlaybackObservation.Input -> if (observation.video) observeVideo(observation) else observeAudio(observation)
             PlaybackObservation.VideoContinuityLost -> {
                 effectiveVideo = null
-                publish(current.copy(videoInput = null, videoInputAtMs = null))
+                publish(current.copy(videoInput = null, videoInputAtMs = null,
+                    videoRange = current.videoRange.takeIf { observedVideoMember }))
             }
             PlaybackObservation.AudioContinuityLost -> {
                 effectiveAudio = null
@@ -321,15 +331,29 @@ internal class PlaybackAttempt(
     private fun invalidateMembers() {
         videoMedia.invalidate()
         audioMedia.invalidate()
+        videoRangeBoundaryMs = elapsedMs()
+        if (typedMedia) observedVideoMember = true
     }
 
     private fun observeMember(observed: PlaybackObservation.Member) {
         if (current.engine.media?.let { it != observed.media } == true ||
             observed.value?.atMs?.let { it < (playConfirmedAtMs ?: 0) } == true) return
         val receiver = if (observed.video) videoMedia else audioMedia
+        val previousMember = receiver.current.member
+        val previousBoundary = receiver.boundary
         val change = receiver.receive(observed.epoch, observed.value)
         var state = current.copy(videoMedia = videoMedia.current, audioMedia = audioMedia.current)
-        if (observed.video && typedMedia) state = state.receiveQualifiedVideo()
+        if (observed.video && typedMedia) {
+            val member = receiver.current.member
+            if (member != previousMember || receiver.boundary > previousBoundary) {
+                observedVideoMember = true
+                val validMember = member?.takeIf { it.atMs >= videoRangeBoundaryMs }
+                val range = validMember?.observedVideoRange()
+                if (validMember != null) videoRangeHistory.add(validMember.detailsAtMs to range)
+                state = state.copy(videoRange = range)
+            }
+            state = state.receiveQualifiedVideo()
+        }
         if (!observed.video && change != null) {
             val (previous, member) = change
             state = state.withEvent(observed.media, null, PlaybackEvent.Occurrence.SampleRead(member.atMs),
@@ -390,29 +414,54 @@ internal class PlaybackAttempt(
                 current.videoInputAtMs?.let { evidence.receivedAtMs < it } == true)) return
         if (evidence != null && input.format != null) videoHistory.add(evidence.receivedAtMs to input.format)
         var state = current.copy(videoInput = input.format, videoInputAtMs = evidence?.receivedAtMs)
+        val colour = input.format?.videoColour ?: input.format?.let { VideoColourEvidence(it.mimeType, it.codecs) }
+        val classification = colour?.let(::classifyVideoRange)
+        val inputRange = classification?.range?.takeUnless { it == SetupVideoRange.UNKNOWN }
+        if (!observedVideoMember && !waitingForSeekState) {
+            val range = classification?.let { ObservedVideoRange(it, ReportSource.RENDERER_INPUT) }
+            if (input.format != null && evidence != null && evidence.receivedAtMs >= videoRangeBoundaryMs)
+                videoRangeHistory.add(evidence.receivedAtMs to range)
+            state = state.copy(videoRange = range)
+        }
         val quality = input.format?.videoQuality()
         val previous = effectiveVideo
-        effectiveVideo = if (quality != null && evidence != null) EffectiveVideo(quality, evidence) else null
+        effectiveVideo = if (quality != null && evidence != null) EffectiveVideo(quality, evidence, inputRange) else null
         if (!typedMedia && previous != null && quality != null && evidence != null &&
-            previous.evidence.media == evidence.media && previous.evidence.period == evidence.period &&
-            previous.quality != quality
+            previous.evidence.media == evidence.media && previous.evidence.period == evidence.period
         ) {
-            state = state.withEvent(evidence.media, null, PlaybackEvent.Occurrence.RendererInput(evidence),
-                PlaybackEvent.Detail.QualityChanged(previous.quality, quality, previous.evidence))
+            val knownRanges = previous.range != null && inputRange != null
+            if (previous.quality != quality || knownRanges && previous.range != inputRange) {
+                state = state.withEvent(evidence.media, null, PlaybackEvent.Occurrence.RendererInput(evidence),
+                    PlaybackEvent.Detail.QualityChanged(previous.quality, quality, previous.evidence,
+                        previous.range.takeIf { knownRanges }, inputRange.takeIf { knownRanges }))
+            }
         }
         publish(if (typedMedia) state.receiveQualifiedVideo() else state)
     }
 
     private fun PlaybackState.receiveQualifiedVideo(): PlaybackState {
-        val quality = videoMedia.member?.nativeVideoQuality ?: return this
+        val member = videoMedia.member?.takeIf { it.atMs >= videoRangeBoundaryMs } ?: return this
+        val quality = member.nativeVideoQuality ?: return this
         val processing = effectiveVideo?.takeIf { it.quality == quality } ?: return this
         val previous = qualifiedVideo
-        qualifiedVideo = processing
-        if (previous == null || previous.quality == quality || previous.evidence.media != processing.evidence.media ||
-            previous.evidence.period != processing.evidence.period
+        val observedRange = videoRange?.classification?.range?.takeUnless { it == SetupVideoRange.UNKNOWN }
+        // Retain the last observed range only within the same consumed window.
+        val range = observedRange ?: previous?.range.takeIf { member.sameWindow(previous?.member) }
+        qualifiedVideo = QualifiedVideo(processing, member, range)
+        if (previous == null || previous.processing.evidence.media != processing.evidence.media ||
+            previous.processing.evidence.period != processing.evidence.period
         ) return this
-        return withEvent(processing.evidence.media, null, PlaybackEvent.Occurrence.RendererInput(processing.evidence),
-            PlaybackEvent.Detail.QualityChanged(previous.quality, quality, previous.evidence))
+        val knownRanges = previous.range != null && range != null
+        val rangeChanged = knownRanges && previous.range != range && previous.member.rendition != member.rendition
+        val qualityChanged = previous.processing.quality != quality
+        if (!qualityChanged && !rangeChanged) return this
+        // HDR comparisons are qualified by the actual consumed member, including when dimensions match.
+        val occurrence = if (knownRanges) PlaybackEvent.Occurrence.SampleRead(
+            maxOf(member.detailsAtMs, processing.evidence.receivedAtMs))
+        else PlaybackEvent.Occurrence.RendererInput(processing.evidence)
+        return withEvent(processing.evidence.media, null, occurrence,
+            PlaybackEvent.Detail.QualityChanged(previous.processing.quality, quality, previous.processing.evidence,
+                previous.range.takeIf { knownRanges }, range.takeIf { knownRanges }))
     }
 
     private fun observeAudio(input: PlaybackObservation.Input) {
@@ -474,6 +523,7 @@ internal class PlaybackAttempt(
             videoInput = current.videoInput.takeUnless { mediaChanged },
             audioInput = current.audioInput.takeUnless { mediaChanged },
             videoInputAtMs = current.videoInputAtMs.takeUnless { mediaChanged },
+            videoRange = current.videoRange.takeUnless { mediaChanged },
             audioInputAtMs = current.audioInputAtMs.takeUnless { mediaChanged },
             videoMedia = videoMedia.current, audioMedia = audioMedia.current))
         if (invalidPreview && engine.canPlayPause && !finished) player?.playWhenReady(current.intentPlaying)
@@ -554,9 +604,11 @@ internal class PlaybackAttempt(
         publish(state.copy(terminal = PlaybackTerminal(outcome, cutOff, utcMs, terminalPosition), previewPositionMs = null,
             previewOriginMs = null, committedSeekMs = null, videoInput = lastVideo?.second, videoInputAtMs = lastVideo?.first,
             audioInput = lastAudio?.second, audioInputAtMs = lastAudio?.first,
+            videoRange = videoRangeHistory.lastOrNull { it.first <= cutOff }?.second,
             videoMedia = videoMedia.lastAt(cutOff), audioMedia = audioMedia.lastAt(cutOff),
             droppedFrames = drops.terminal(cutOff, current.engine.phase == EnginePhase.ENDED)))
         videoHistory.clear()
+        videoRangeHistory.clear()
         audioHistory.clear()
         videoMedia.retire()
         audioMedia.retire()

@@ -22,6 +22,7 @@ import io.github.aud_sin.presto.tv.playback.setup.SetupMaterialEvidence
 import io.github.aud_sin.presto.tv.playback.setup.SetupVideoOption
 import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
 import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRequest
+import io.github.aud_sin.presto.tv.playback.history.ReportSource
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,6 +69,7 @@ internal class NativeTrackChoices(
     private val runtime = MutableStateFlow(RuntimeSelection(PlaybackMediaPolicy.NativeDefault))
     val selection = runtime.asStateFlow()
     private val compatibility = NativeOverrideCompatibility(material.declarations)
+    private val declarations = material.declarations
     private var initialRequest = initial.takeUnless { it == PlaybackMediaPolicy.NativeDefault }
     private val localIdentities = mutableMapOf<Location, HlsLogicalIdentity>()
     private val keys = mutableMapOf<PlaybackMediaPolicy, Int>()
@@ -186,7 +188,13 @@ internal class NativeTrackChoices(
         optionsRevision++
         videos = choices(C.TRACK_TYPE_VIDEO).mapKeys { FixedSetupVideo(it.key) }
         audios = choices(C.TRACK_TYPE_AUDIO).mapKeys { ExactSetupAudio(it.key) }
-        videoOptions = videos.mapValues { (request, location) -> videoOption(request, location.format) }
+        videoOptions = videos.mapValues { (request, location) ->
+            val identity = layout.singleOrNull { it.location == location }?.declaredIdentity
+            val rows = declarations.logicalVideos.singleOrNull { it.identity === identity && identity != null }
+                ?.declarations.orEmpty()
+            val declaration = rows.map { classifyVideoRange(it.videoRangeEvidence()) }.distinct().singleOrNull()
+            videoOption(request, location.format, declaration)
+        }
         audioOptions = audios.mapValues { (request, location) -> audioOption(request, location.format) }
         videoOptionsByAudio.clear()
         audioOptionsByVideo.clear()
@@ -234,15 +242,11 @@ private fun rolesChanged(old: PlaybackMediaPolicy, new: PlaybackMediaPolicy) = b
 }
 
 @OptIn(UnstableApi::class)
-private fun videoOption(request: FixedSetupVideo, format: Format): SetupVideoOption {
-    val range = when {
-        format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION ||
-            format.codecs?.let { it.startsWith("dvh", true) || it.startsWith("dva", true) } == true -> SetupVideoRange.DOLBY_VISION
-        format.colorInfo?.colorTransfer == C.COLOR_TRANSFER_HLG -> SetupVideoRange.HLG
-        format.colorInfo?.colorTransfer == C.COLOR_TRANSFER_ST2084 -> SetupVideoRange.PQ
-        format.colorInfo?.colorTransfer == C.COLOR_TRANSFER_SDR -> SetupVideoRange.SDR
-        else -> SetupVideoRange.UNKNOWN
-    }
+private fun videoOption(request: FixedSetupVideo, format: Format, declaration: VideoRangeClassification?): SetupVideoOption {
+    val range = selectVideoRange(
+        ObservedVideoRange(classifyVideoRange(format.videoColourEvidence()), ReportSource.LOGICAL_MEDIA),
+        declaration?.let { ObservedVideoRange(it, ReportSource.ORIGINAL_DECLARATION) }
+    )?.classification?.range ?: SetupVideoRange.UNKNOWN
     return SetupVideoOption(request, HlsResolution(format.width, format.height).takeIf { it.width > 0 && it.height > 0 },
         range, format.averageBitrate.takeIf { it > 0 }?.toULong(),
         format.frameRate.takeIf { it > 0 && it.isFinite() }?.let { BigDecimal(it.toString()) }, format.codecs, null)

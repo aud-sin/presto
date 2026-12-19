@@ -38,6 +38,7 @@ import io.github.aud_sin.presto.tv.measurement.ResolverProfile
 import io.github.aud_sin.presto.tv.playback.history.ReportState
 import io.github.aud_sin.presto.tv.playback.history.ReportValue
 import io.github.aud_sin.presto.tv.playback.history.ReportFact
+import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
 import io.github.aud_sin.presto.tv.ui.DarkColours
 import io.github.aud_sin.presto.tv.ui.LocalPrestoColours
 import java.util.Locale
@@ -55,6 +56,7 @@ private data class PlaybackCard(val label: Int, val value: String, val detail: S
 private data class PlaybackMediaDisplay(
     val videoInput: RendererInput?,
     val audioInput: RendererInput?,
+    val videoRange: ObservedVideoRange?,
     val videoMedia: PlaybackMediaReadout,
     val audioMedia: PlaybackMediaReadout,
     val droppedFrames: ReportFact,
@@ -65,7 +67,7 @@ private fun playbackMediaDisplay(playback: State<PlaybackState>): PlaybackMediaD
     val media by remember(playback) {
         derivedStateOf(structuralEqualityPolicy()) {
             val state = playback.value
-            PlaybackMediaDisplay(state.videoInput, state.audioInput, state.videoMedia, state.audioMedia, state.droppedFrames)
+            PlaybackMediaDisplay(state.videoInput, state.audioInput, state.videoRange, state.videoMedia, state.audioMedia, state.droppedFrames)
         }
     }
     return media
@@ -91,7 +93,8 @@ internal fun PlaybackDiagnostics(
     val audio = media.audioInput
     val resolution = video.resolution()
     val quality = video?.resolutionClass() ?: resolution
-    val codec = video?.videoCodec()
+    val dolbyVision = stringResource(R.string.playback_dolby_vision)
+    val codec = video?.videoCodec()?.localisedVideoLabel(dolbyVision)
     val audioFormat = audio?.audioCodec()
     val variant = media.videoMedia.member
     val audioMember = media.audioMedia.member
@@ -108,6 +111,11 @@ internal fun PlaybackDiagnostics(
         PlaybackPage.VIDEO -> listOf(
             PlaybackCard(R.string.player_resolution, resolution ?: unknown, video.frameRateLabel()),
             PlaybackCard(R.string.player_video_format, codec ?: unknown),
+            PlaybackCard(R.string.playback_report_dynamic_range, when (val range = media.videoRange?.classification?.range) {
+                SetupVideoRange.DOLBY_VISION -> dolbyVision
+                SetupVideoRange.UNKNOWN, null -> unknown
+                else -> range.displayName
+            }),
             PlaybackCard(R.string.player_declared_bandwidth,
                 variant?.averageBps?.let { mbps(it / 1_000_000.0) } ?: unknown,
                 listOfNotNull(
@@ -210,7 +218,8 @@ internal fun PlaybackHud(units: PlaybackUnits, playback: State<PlaybackState>, b
     val lines = listOfNotNull(
         stringResource(R.string.player_quality) + " · " + (resolutionClass ?: resolution),
         supportingVideo.takeIf { it.isNotEmpty() },
-        (video?.videoCodec() ?: unknown) + " · " + (media.audioInput?.audioCodec() ?: unknown),
+        (video?.videoCodec()?.localisedVideoLabel(stringResource(R.string.playback_dolby_vision)) ?: unknown) +
+            " · " + (media.audioInput?.audioCodec() ?: unknown),
     )
     Column(modifier.width(units.dp(216f)).heightIn(min = units.dp(122f))
         .background(background, RoundedCornerShape(units.dp(12f)))

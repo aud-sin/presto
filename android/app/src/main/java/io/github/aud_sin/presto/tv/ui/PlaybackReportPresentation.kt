@@ -97,6 +97,7 @@ internal fun playbackReportNumber(field: ReportField, value: ReportValue, locale
         ReportField.START_UP, ReportField.REBUFFERING_DURATION, ReportField.VIDEO_BITRATE_BPS,
         ReportField.VIDEO_AUDIO_BITRATE_BPS, ReportField.VARIANT_AVERAGE_BPS, ReportField.VARIANT_PEAK_BPS ->
             playbackReportDecimal(number.movePointLeft(6), locale, 1, rounding)
+        ReportField.VIDEO_FRAME_RATE -> playbackReportDecimal(number.setScale(2, rounding), locale)
         ReportField.AUDIO_BITRATE_BPS -> playbackReportDecimal(number.movePointLeft(3), locale, 0, rounding)
         ReportField.AUDIO_SAMPLE_RATE_HZ, ReportField.AUDIO_OUTPUT_SAMPLE_RATE_HZ ->
             playbackReportDecimal(number.movePointLeft(3), locale)

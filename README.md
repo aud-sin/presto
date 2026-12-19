@@ -12,7 +12,7 @@ No Apple device, Apple account or Apple TV subscription is required.
 
 ## Android TV
 
-Presto for Android TV v0.2.0 brings controlled media delivery measurements and playback diagnostics to the television, with a native interface designed for remote control.
+Presto for Android TV v0.2.1 brings controlled media delivery measurements and playback diagnostics to the television, with a native interface designed for remote control. The latest update adds HDR dynamic range identification in Playback Diagnostics and Reports.
 
 ### Benchmark
 

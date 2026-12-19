@@ -6,6 +6,7 @@ import io.github.aud_sin.presto.tv.cdn.NativePopUnknownReason
 import io.github.aud_sin.presto.tv.cdn.PopGranularity
 import io.github.aud_sin.presto.tv.cdn.PopName
 import io.github.aud_sin.presto.tv.cdn.PopNamespace
+import io.github.aud_sin.presto.tv.playback.localisedVideoLabel
 import io.github.aud_sin.presto.tv.playback.history.PlaybackReport
 import io.github.aud_sin.presto.tv.playback.history.ReportCdnObservation
 import io.github.aud_sin.presto.tv.playback.history.ReportEvent
@@ -48,7 +49,10 @@ class PlaybackReportPresentationTest {
     @Test fun scalesOnlyForDisplayAndPreservesIndependentTimeAndRatePrecision() {
         fun number(field: ReportField, value: ReportValue) = playbackReportNumber(field, value, Locale.UK)
         assertEquals("0", number(ReportField.DROPPED_FRAMES, ReportValue.Whole(0)))
-        assertEquals("23.976", number(ReportField.VIDEO_FRAME_RATE, ReportValue.Decimal(23.976)))
+        assertEquals("23.98", number(ReportField.VIDEO_FRAME_RATE, ReportValue.Decimal(23.976)))
+        assertEquals("23.98", number(ReportField.VIDEO_FRAME_RATE, ReportValue.Decimal(23.97599983215332)))
+        assertEquals("29.97", number(ReportField.VIDEO_FRAME_RATE, ReportValue.Decimal(29.970001220703125)))
+        assertEquals("24", number(ReportField.VIDEO_FRAME_RATE, ReportValue.Decimal(24.0)))
         assertEquals("22.6", number(ReportField.VIDEO_BITRATE_BPS, ReportValue.Decimal(22_612_345.7)))
         assertEquals("24.7", number(ReportField.VARIANT_AVERAGE_BPS, ReportValue.Whole(24_700_000)))
         assertEquals("448", number(ReportField.AUDIO_BITRATE_BPS, ReportValue.Decimal(448_000.0)))
@@ -60,6 +64,15 @@ class PlaybackReportPresentationTest {
         assertEquals("12:34", number(ReportField.TERMINAL_MEDIA_POSITION, ReportValue.Whole(754_950_000)))
         assertEquals("1:00:00", number(ReportField.MEDIA_DURATION, ReportValue.Whole(3_600_000_000)))
         assertEquals("00:00.123456", playbackReportClock(123_456, Locale.UK, precise = true))
+    }
+
+    @Test fun videoLabelsLocaliseDolbyVisionWithoutChangingTechnicalFields() {
+        val chinese = "杜比视界"
+        assertEquals(chinese, "Dolby Vision".localisedVideoLabel(chinese))
+        assertEquals("3840×1606 · $chinese", "3840×1606 · Dolby Vision".localisedVideoLabel(chinese))
+        assertEquals("Dolby Vision", "Dolby Vision".localisedVideoLabel("Dolby Vision"))
+        assertEquals("3840×1606 · HDR10", "3840×1606 · HDR10".localisedVideoLabel(chinese))
+        assertEquals("Profile 5", "Profile 5".localisedVideoLabel(chinese))
     }
 
     @Test fun eventDisplayUsesKnownOccurrencesAndKeepsUnknownsTiesAndInterruptedEvidence() {

@@ -1,11 +1,33 @@
 package io.github.aud_sin.presto.tv.playback
 
+import io.github.aud_sin.presto.tv.playback.history.ReportSource
+import io.github.aud_sin.presto.tv.measurement.HlsManifest
+import io.github.aud_sin.presto.tv.measurement.HlsVariantDeclaration
+
 /** Detached facts from one typed Stage 6R observation. Identity and epoch are local to its Attempt. */
 internal data class EffectiveMediaMember(val video: Boolean, val epoch: Long, val rendition: Long, val origin: Int,
     val atMs: Long, val declaration: Int?, val averageBps: Long?, val peakBps: Long?, val track: String?, val language: String?,
-    val detailsAtMs: Long = atMs, val previousRendition: Long? = null, val nativeVideoQuality: VideoQuality? = null) {
+    val detailsAtMs: Long = atMs, val previousRendition: Long? = null, val nativeVideoQuality: VideoQuality? = null,
+    val videoDeclaration: VideoRangeDeclaration? = null, val consumedVideoColour: VideoColourEvidence? = null) {
     fun sameWindow(other: EffectiveMediaMember?) = other != null && video == other.video && epoch == other.epoch &&
         rendition == other.rendition && origin == other.origin && atMs == other.atMs
+}
+
+internal fun EffectiveMediaMember.observedVideoRange(): ObservedVideoRange? = selectVideoRange(
+    consumedVideoColour?.let { ObservedVideoRange(classifyVideoRange(it), ReportSource.LOGICAL_MEDIA, rendition) },
+    videoDeclaration?.let { ObservedVideoRange(classifyVideoRange(it), ReportSource.ORIGINAL_DECLARATION, rendition) })
+
+/** A collapsed native variant may refer to several original rows with different Audio groups. */
+internal fun EffectiveMediaMember.withVideoDeclaration(manifest: HlsManifest, variants: List<HlsVariantDeclaration>,
+    audioOrdinal: Int?, atMs: Long): EffectiveMediaMember {
+    val audio = manifest.audio.singleOrNull { it.ordinal == audioOrdinal }
+    val matched = variants.singleOrNull() ?: audio?.let {
+        val associated = manifest.variantsFor(it)
+        variants.singleOrNull { row -> row in associated }
+    }
+    return copy(declaration = matched?.ordinal, averageBps = matched?.averageBandwidth?.value.reportBandwidth(),
+        peakBps = matched?.bandwidth?.value.reportBandwidth(), detailsAtMs = atMs,
+        videoDeclaration = matched?.videoRangeEvidence())
 }
 
 internal fun ULong?.reportBandwidth(): Long? = this?.takeIf { it <= Long.MAX_VALUE.toULong() }?.toLong()
@@ -25,6 +47,7 @@ internal data class PlaybackMediaReadout(val member: EffectiveMediaMember? = nul
 internal class PlaybackMediaDiagnostics(private val role: PlaybackLoadRole) {
     private data class Historical(val atMs: Long, val value: PlaybackMediaReadout)
     private var epoch = 0L
+    val boundary get() = epoch
     private var invalidThrough = 0L
     private var sampler: PlaybackMediaBitrate? = null
     private val history = mutableListOf<Historical>()
