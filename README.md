@@ -12,7 +12,7 @@ No Apple device, Apple account or Apple TV subscription is required.
 
 ## Android TV
 
-Presto for Android TV v0.2.1 brings controlled media delivery measurements and playback diagnostics to the television, with a native interface designed for remote control. The latest update adds HDR dynamic range identification in Playback Diagnostics and Reports.
+Presto for Android TV v0.2.2 brings controlled media delivery measurements and playback diagnostics to the television, with a native interface designed for remote control. The latest update adds configuration export to Clash Meta for Android from Benchmark Results and History.
 
 ### Benchmark
 
@@ -24,6 +24,7 @@ Compare DNS services and their observed media delivery performance under defined
 - Review DNS resolution and observed CDN connection evidence.
 - Import and run compatible measurement plans for controlled experiments.
 - View, manage and export benchmark reports.
+- Export a measured ordinary DNS profile to Clash Meta as a separate DIRECT configuration.
 
 Standard benchmarks prioritise on-time segment delivery rather than download speed alone.
 

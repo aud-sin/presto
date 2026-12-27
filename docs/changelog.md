@@ -1,5 +1,11 @@
 # Changelog
 
+## Android TV v0.2.2
+
+- Added DNS configuration export to Clash Meta for Android from Benchmark Results and History.
+- Retained the selected ordinary UDP or TCP DNS profile and IPv4 or IPv6 endpoint in a separate DIRECT configuration.
+- Localised the suggested configuration name to the app language.
+
 ## Android TV v0.2.1
 
 - Enhanced HDR and Dolby Vision dynamic range identification.

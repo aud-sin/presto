@@ -143,6 +143,8 @@ Open History and choose Benchmark or Playback using Left/Right and OK; Down ente
 
 **Test again with the same settings** in current results repeats the applicable configuration with fresh discovery. Historical Ordinary retesting requires the stored original configuration, exact profiles and exactly one eligible connection of the recorded transport type; confirm that it is the original network. It does not replace your ordinary preferences. Controlled retesting requires a compatible embedded plan, applicable saved limits and a matching available connection. Shared-budget reports without the original ledger association cannot be retested from History. Older Ordinary records without the original configuration remain viewable and exportable where readable. A new run may use different media objects and routes.
 
+To use a measured DNS service in Clash Meta for Android, open its service details from Benchmark Results or full Benchmark History results and choose **Export to Clash Meta**. Confirm the measured UDP or TCP endpoint and review the separate all-traffic DIRECT configuration in Clash Meta before saving and enabling it. The proposed name follows the app language. Current network DNS, DoH and DoT cannot be exported.
+
 To export, choose **Export report** from current results or History, select the type, review any additional warning, choose the save location and check the actual success message. Export creates a separate file; the private original remains.
 
 **Redacted report** (default):

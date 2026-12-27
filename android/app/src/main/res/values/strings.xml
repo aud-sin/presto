@@ -454,4 +454,13 @@
     <string name="bench_profile_suffix">%1$s · endpoint IPv%2$d</string>
     <string name="diagnostics_app_default">%1$s · App default</string>
     <string name="diagnostics_vpn_detected_value">Detected by Android</string>
+    <string name="clash_export">Export to Clash Meta</string>
+    <string name="clash_confirmation">DNS endpoint: %1$s. This creates a separate all-traffic DIRECT configuration. Review, save and enable it yourself in Clash Meta. Your existing configurations are kept.</string>
+    <string name="clash_open">Open Clash Meta</string>
+    <string name="clash_opened">Clash Meta import opened. Confirm and save there before enabling the configuration.</string>
+    <string name="clash_not_installed">Clash Meta is unavailable or does not support configuration import. Install a compatible version and try again.</string>
+    <string name="clash_access_failed">Could not share the configuration. Return to Presto and try exporting again.</string>
+    <string name="clash_invalid">This DNS profile has no valid exportable endpoint.</string>
+    <string name="clash_current_dns">Current network DNS cannot be exported as a specific DNS endpoint.</string>
+    <string name="clash_encrypted">Clash Meta export currently supports ordinary UDP and TCP DNS only.</string>
 </resources>

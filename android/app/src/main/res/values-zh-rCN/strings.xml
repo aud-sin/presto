@@ -445,4 +445,13 @@
     <string name="bench_profile_suffix">%1$s · IPv%2$d 端点</string>
     <string name="diagnostics_app_default">%1$s · 应用默认</string>
     <string name="diagnostics_vpn_detected_value">Android 已检测到</string>
+    <string name="clash_export">导出到 Clash Meta</string>
+    <string name="clash_confirmation">DNS 端点：%1$s。将创建独立的全流量 DIRECT 配置。请在 Clash Meta 中自行确认、保存并启用。现有配置会保留。</string>
+    <string name="clash_open">打开 Clash Meta</string>
+    <string name="clash_opened">已打开 Clash Meta 导入界面。请在其中确认并保存后自行启用。</string>
+    <string name="clash_not_installed">Clash Meta 不可用或不支持配置导入。请安装兼容版本后重试。</string>
+    <string name="clash_access_failed">无法共享配置。请返回 Presto 并重新导出。</string>
+    <string name="clash_invalid">此 DNS 配置没有有效的可导出端点。</string>
+    <string name="clash_current_dns">当前网络 DNS 无法导出为确定的 DNS 端点。</string>
+    <string name="clash_encrypted">Clash Meta 配置导出目前仅支持普通 UDP 和 TCP DNS。</string>
 </resources>

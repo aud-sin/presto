@@ -1,6 +1,15 @@
 # Presto for Android TV
 
-Presto for Android TV v0.2.1 is a native Kotlin and Jetpack Compose for TV client. It contains the Benchmark and Playback workflows, History, read-only Network Diagnostics, Settings and offline tests of the Windows v0.2.0 measurement contract. The Windows CLI and Android TV client have independent runtimes, versions and builds.
+Presto for Android TV v0.2.2 is a native Kotlin and Jetpack Compose for TV client. It contains the Benchmark and Playback workflows, History, read-only Network Diagnostics, Settings and offline tests of the Windows v0.2.0 measurement contract. The Windows CLI and Android TV client have independent runtimes, versions and builds.
+
+## Clash Meta configuration export (v0.2.2)
+
+Open a DNS result in Benchmark Results or Benchmark History and select
+**Export to Clash Meta**. The configuration uses the measured UDP or TCP
+DNS profile and its IPv4 or IPv6 endpoint. The suggested name follows the
+app language. Review and save the separate DIRECT configuration in Clash
+Meta for Android, then enable it when needed. Export is available for ordinary
+DNS profiles; Current network DNS, DoH and DoT are unavailable for export.
 
 ## HDR diagnostics (v0.2.1)
 

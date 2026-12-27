@@ -10,12 +10,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -26,12 +30,16 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.github.aud_sin.presto.tv.R
+import io.github.aud_sin.presto.tv.clash.ClashConfig
+import io.github.aud_sin.presto.tv.clash.ClashHandoff
+import io.github.aud_sin.presto.tv.clash.exportToClash
 import io.github.aud_sin.presto.tv.TvResultPanel
 import io.github.aud_sin.presto.tv.measurement.BenchmarkMode
 import io.github.aud_sin.presto.tv.measurement.CurrentNetworkDns
 import io.github.aud_sin.presto.tv.measurement.DnsProtocol
 import io.github.aud_sin.presto.tv.measurement.DnsStatus
 import io.github.aud_sin.presto.tv.measurement.Outcome
+import io.github.aud_sin.presto.tv.measurement.ResolverProfile
 import io.github.aud_sin.presto.tv.measurement.RoundResult
 import io.github.aud_sin.presto.tv.measurement.RoundStatus
 import io.github.aud_sin.presto.tv.measurement.entries
@@ -52,6 +60,11 @@ internal fun ColumnScope.BenchmarkDetails(
     val numbers = benchmarkNumbers()
     val unknown = stringResource(R.string.bench_unknown)
     val technicalFocus = remember { FocusRequester() }
+    val clashServiceName = serviceLabel(profile, row.profile)
+    val clashConfig = remember(profile, clashServiceName) { ClashConfig.from(profile, clashServiceName) }
+    val context = LocalContext.current
+    var confirmClash by remember(details) { mutableStateOf(false) }
+    var clashMessage by remember(details) { mutableStateOf<Int?>(null) }
     val samples = remember(details) { comparison.rounds.flatMap { it.samples }.filter { row.profile in it.job.profiles } }
     val assets = remember(details) { comparison.rounds.mapNotNull { it.asset }.distinct() }
     val savedAssets = remember(details) { comparison.savedRounds.mapNotNull { it.asset } }
@@ -62,6 +75,18 @@ internal fun ColumnScope.BenchmarkDetails(
             ?.filterNotNull()?.sum()
     }
 
+    if (confirmClash && clashConfig != null) {
+        BenchmarkConfirm(R.string.clash_export, R.string.clash_confirmation, R.string.clash_open,
+            dismiss = { confirmClash = false }, onConfirm = {
+                confirmClash = false
+                clashMessage = when (exportToClash(context, clashConfig)) {
+                    ClashHandoff.OPENED -> R.string.clash_opened
+                    ClashHandoff.NOT_INSTALLED -> R.string.clash_not_installed
+                    ClashHandoff.ACCESS_FAILED -> R.string.clash_access_failed
+                    ClashHandoff.INVALID -> R.string.clash_invalid
+                }
+            }, messageArgument = clashConfig.nameserver, preferHorizontalActions = true)
+    }
     SmallResultNote(stringResource(R.string.bench_results_breadcrumb))
     DetailPanes(
         Modifier.weight(1f),
@@ -129,9 +154,18 @@ internal fun ColumnScope.BenchmarkDetails(
                     }
                     DetailFact(R.string.bench_quality, qualities.filter(String::isNotEmpty).distinct().joinToString("\n").ifEmpty { unknown })
                     if (profile != CurrentNetworkDns) DetailFact(R.string.bench_dns_profile, profileSuffixLabel(profile, row.profile))
+                    if (clashConfig == null) SmallResultNote(stringResource(when {
+                        profile == CurrentNetworkDns -> R.string.clash_current_dns
+                        profile is ResolverProfile &&
+                            profile.protocol in setOf(DnsProtocol.DOH, DnsProtocol.DOT) -> R.string.clash_encrypted
+                        else -> R.string.clash_invalid
+                    }))
+                    clashMessage?.let { SmallResultNote(stringResource(it)) }
                 }
                 PrestoSettingsRow(stringResource(R.string.bench_technical), null, R.string.bench_technical,
                     Modifier.focusRequester(technicalFocus), minHeight = 46.dp, onClick = technical)
+                if (clashConfig != null) BenchmarkAction(stringResource(R.string.clash_export),
+                    { confirmClash = true }, Modifier.fillMaxWidth(), focusId = R.string.clash_export, minHeight = 46.dp)
             }
         },
     )

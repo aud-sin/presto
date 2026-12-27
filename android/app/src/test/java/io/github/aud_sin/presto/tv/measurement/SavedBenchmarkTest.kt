@@ -13,6 +13,7 @@ import io.github.aud_sin.presto.tv.ui.BenchmarkConfiguration
 import io.github.aud_sin.presto.tv.ui.HistoryReplay
 import io.github.aud_sin.presto.tv.ui.MediaFamilies
 import io.github.aud_sin.presto.tv.ui.PhysicalPreference
+import io.github.aud_sin.presto.tv.clash.ClashConfig
 import io.github.aud_sin.presto.tv.ui.ResultPresentation
 import io.github.aud_sin.presto.tv.ui.historyGroups
 import io.github.aud_sin.presto.tv.ui.replay
@@ -71,6 +72,14 @@ class SavedBenchmarkTest {
         assertTrue(unrelated.exists())
     }
 
+    @Test fun clashExportUsesHistoricalProfileInsteadOfCurrentCatalogue() {
+        val report = fixture()
+        val saved = report.getJSONArray("resolver_profiles").objects().first { it.getString("id") == "chongqing/udp/4" }
+        saved.put("address", "192.0.2.53")
+        val presentation = ResultPresentation(read(report), catalogues)
+        val config = requireNotNull(ClashConfig.from(presentation.profile("chongqing/udp/4"), "Chongqing"))
+        assertEquals("udp://192.0.2.53:53", config.nameserver)
+    }
     @Test fun preservesSavedOrderTiesProvisionalMetricsAndFamilyEvidence() {
         val report = fixture()
         val group = report.getJSONObject("group_rankings").getJSONObject(DEFAULT_GROUP)

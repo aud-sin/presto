@@ -9,6 +9,10 @@
     <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <queries>
+        <package android:name="com.github.metacubex.clash.meta" />
+    </queries>
+
     <application
         android:name=".PrestoApplication"
         android:allowBackup="false"
@@ -19,6 +23,11 @@
         android:label="Presto"
         android:theme="@style/Theme.Presto"
         android:usesCleartextTraffic="false">
+        <provider
+            android:name=".clash.ClashConfigProvider"
+            android:authorities="${applicationId}.clash-config"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <activity
             android:name=".MainActivity"
             android:configChanges="uiMode"
