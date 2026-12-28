@@ -79,6 +79,7 @@ internal fun PrestoApp(
     geoIp: GeoIpFoundation?,
     benchmarkPage: BenchmarkPageId,
     historyPage: BenchmarkPageId?,
+    mobileHistoryDetailOpen: Boolean,
     playbackReport: PlaybackReportNavigation,
     playbackSetup: PlaybackSetupHost?,
     formalPlayback: FormalPlayback,
@@ -111,12 +112,13 @@ internal fun PrestoApp(
         val revision by authority.consentChanges.collectAsState()
         remember(authority, revision) { authority.consentState() }
     }
+    val mobile = LocalMobileCompatibility.current
     val drawer = remember { DrawerState() }
     val historyOpen = destination == Destination.HISTORY
     val diagnosticsOpen = destination == Destination.DIAGNOSTICS
     val settingsOpen = destination == Destination.SETTINGS
     val fullscreen = (destination == Destination.BENCHMARK && benchmarkPage != BenchmarkPageId.CONFIGURATION) ||
-        (historyOpen && historyPage != null) || (diagnosticsOpen && diagnosticsPage == DiagnosticsPage.DETAILS) ||
+        (historyOpen && (historyPage != null || mobile && mobileHistoryDetailOpen)) || (diagnosticsOpen && diagnosticsPage == DiagnosticsPage.DETAILS) ||
         (settingsOpen && settingsPage != SettingsPage.HOME)
     val open = !fullscreen && drawer.currentValue == DrawerValue.Open
     val stateHolder = rememberSaveableStateHolder()
@@ -149,11 +151,13 @@ internal fun PrestoApp(
     }
 
     fun restorePageFocus() {
+        if (mobile) return
         if (!controlsFocus.restore()) pageFocus.restoreFocusedChild()
     }
 
     fun dismiss(confirmed: Destination? = null) {
-        val next = drawerExit(drawer.currentValue == DrawerValue.Open, confirmed, destination, controlsLocked) ?: return
+        val next = drawerExit(drawer.currentValue == DrawerValue.Open, confirmed, destination, controlsLocked,
+            allowCollapsedSelection = mobile) ?: return
         drawer.setValue(DrawerValue.Closed)
         if (next == Destination.PLAYBACK && next != destination) {
             if (!enterPlaybackSetup()) {
@@ -194,10 +198,49 @@ internal fun PrestoApp(
             return@PrestoTheme
         }
         if (destination == Destination.PLAYBACK && playbackSetup != null) {
-            PlaybackSetupScreen(playbackSetup, preferences.language) {
+            val exit: () -> Unit = {
                 if (leavePlaybackSetup(playbackSetup)) {
                     destination = Destination.entries.firstOrNull { it.name == playbackSource && it != Destination.PLAYBACK }
                         ?: Destination.BENCHMARK
+                }
+            }
+            val preparing by playbackSetup.preparingFormalPlay.collectAsState()
+            if (mobile && !preparing) {
+                MobileShell(Destination.PLAYBACK, playbackSetup.page == PlaybackSetupPage.SETUP, false, onNavigate = { target ->
+                    if (target != Destination.PLAYBACK && leavePlaybackSetup(playbackSetup)) destination = target
+                }) { PlaybackSetupScreen(playbackSetup, preferences.language, exit) }
+            } else PlaybackSetupScreen(playbackSetup, preferences.language, exit)
+            return@PrestoTheme
+        }
+        val pageContent: @Composable () -> Unit = {
+            CompositionLocalProvider(LocalTvPageFocus provides controlsFocus) {
+                when (destination) {
+                    Destination.BENCHMARK -> benchmark { controlsLocked = it }
+                    Destination.PLAYBACK -> Unit
+                    Destination.DIAGNOSTICS -> diagnostics()
+                    Destination.HISTORY -> history { destination = Destination.BENCHMARK }
+                    Destination.SETTINGS -> SettingsScreen(
+                        settingsPage, preferences, enabled = !controlsLocked,
+                        geoIpConsent = geoIpConsent,
+                        geoIpWithdrawalStorageFailed = geoIp?.withdrawalStorageFailed?.collectAsState()?.value == true,
+                        changeGeoIp = {
+                            if (geoIpConsent == GeoIpConsentState.GRANTED) geoIp?.withdrawConsent()
+                            else requestedGeoIpNotice = true
+                        },
+                        navigate = { settingsPage = it },
+                        onChange = { selection ->
+                            if (store.save(selection, controlsLocked)) {
+                                preferences = selection
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        if (mobile) {
+            MobileShell(destination, showNavigation = !fullscreen, controlsLocked = controlsLocked, onNavigate = { dismiss(it) }) {
+                key(destination) {
+                    stateHolder.SaveableStateProvider(destination.name) { pageContent() }
                 }
             }
             return@PrestoTheme
@@ -277,6 +320,7 @@ internal fun PrestoApp(
                                 enabled = index >= 0,
                                 onClick = { dismiss(target) },
                                 role = Role.Tab,
+                                minHeight = TvTokens.rowHeight,
                                 transparentWhenUnselected = true,
                                 modifier = Modifier.fillMaxWidth()
                                     .focusRequester(railFocus.getValue(target))
@@ -346,29 +390,7 @@ internal fun PrestoApp(
                                 }
                                 .focusGroup(),
                         ) {
-                            CompositionLocalProvider(LocalTvPageFocus provides controlsFocus) {
-                                when (destination) {
-                                    Destination.BENCHMARK -> benchmark { controlsLocked = it }
-                                    Destination.PLAYBACK -> Unit
-                                    Destination.DIAGNOSTICS -> diagnostics()
-                                    Destination.HISTORY -> history { destination = Destination.BENCHMARK }
-                                    Destination.SETTINGS -> SettingsScreen(
-                                        settingsPage, preferences, enabled = !controlsLocked,
-                                        geoIpConsent = geoIpConsent,
-                                        geoIpWithdrawalStorageFailed = geoIp?.withdrawalStorageFailed?.collectAsState()?.value == true,
-                                        changeGeoIp = {
-                                            if (geoIpConsent == GeoIpConsentState.GRANTED) geoIp?.withdrawConsent()
-                                            else requestedGeoIpNotice = true
-                                        },
-                                        navigate = { settingsPage = it },
-                                        onChange = { selection ->
-                                            if (store.save(selection, controlsLocked)) {
-                                                preferences = selection
-                                            }
-                                        },
-                                    )
-                                }
-                            }
+                            pageContent()
                         }
                     }
                 }

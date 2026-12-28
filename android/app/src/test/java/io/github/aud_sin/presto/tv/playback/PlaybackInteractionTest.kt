@@ -27,6 +27,102 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackInteractionTest {
+    @Test fun touchControlsReusePlaySeekAndBackContracts() {
+        val run = Playing()
+        run.ui.systemBack()
+        assertEquals(PlaybackRegion.PICTURE, run.overlay.region)
+        run.ui.showTouchControls()
+        assertEquals(PlaybackRegion.TIMELINE, run.overlay.region)
+        run.ui.activateTimeline()
+        assertFalse(run.runtime.intentPlaying)
+        run.ui.activateTimeline()
+        assertTrue(run.runtime.intentPlaying)
+        run.ui.touchSeek(0.5f)
+        assertEquals(listOf("play:false", "play:true", "seek:60000"), run.player.commands)
+        run.ui.systemBack()
+        run.ui.systemBack()
+        assertEquals(PlaybackOutcome.STOPPED, run.runtime.terminal?.outcome)
+    }
+
+    @Test fun touchStopUsesTheExistingTerminalPath() {
+        val run = Playing()
+        run.ui.systemBack()
+        run.ui.touchStop()
+        assertNull(run.runtime.terminal)
+        run.ui.showTouchControls()
+        run.ui.touchStop()
+        assertEquals(PlaybackOutcome.STOPPED, run.runtime.terminal?.outcome)
+    }
+
+    @Test fun mobileDiagnosticTransportKeepsTheSelectedPageAndHudSetting() {
+        val run = Playing()
+        run.ui.activateHud()
+        run.ui.activateEntry(PlaybackPage.VIDEO)
+        run.ui.touchDiagnosticPage(PlaybackPage.NETWORK)
+
+        run.ui.touchPlayPause()
+        run.ui.touchSkip(-10)
+        run.ui.touchSeek(.5f)
+        run.ui.hideTouchControls()
+
+        assertEquals(listOf("play:false", "seek:35000", "seek:60000"), run.player.commands)
+        assertEquals(PlaybackRegion.DIAGNOSTICS, run.overlay.region)
+        assertEquals(PlaybackPage.NETWORK, run.overlay.page)
+        assertTrue(run.overlay.hud)
+        assertFalse(run.runtime.intentPlaying)
+
+        run.ui.touchBack()
+        assertEquals(PlaybackRegion.ENTRIES, run.overlay.region)
+        assertTrue(run.overlay.hud)
+        assertNull(run.runtime.terminal)
+        assertEquals(0, run.player.releases)
+    }
+
+    @Test fun mobileBackDismissesTrackSelectionBeforeEndingAnOpeningAttempt() {
+        val run = Playing(firstFrame = false)
+        val track = SubtitleChoice.Track(TrackGroup("English",
+            Format.Builder().setSampleMimeType(MimeTypes.TEXT_VTT).setLanguage("en").build()), 0)
+        run.subtitles = PlaybackSubtitles(listOf(track))
+        run.ui.activateCircle(PlaybackCircleIcon.SUBTITLES)
+        assertEquals(PlaybackRegion.SELECTOR, run.overlay.region)
+
+        run.ui.touchBack()
+        assertEquals(PlaybackRegion.CIRCLES, run.overlay.region)
+        assertEquals(PlaybackCircleIcon.SUBTITLES, run.overlay.circle)
+        assertNull(run.runtime.terminal)
+        assertTrue(run.player.commands.isEmpty())
+        assertTrue(run.subtitleCommands.isEmpty())
+
+        run.ui.touchBack()
+        assertEquals(PlaybackOutcome.STOPPED, run.runtime.terminal?.outcome)
+    }
+
+    @Test fun mobileAutoHideProtectsPauseAndTheVideoTapTogglesControlsWithoutCommands() {
+        val run = Playing()
+        run.ui.touchPlayPause()
+        run.ui.hideTouchControls()
+        assertEquals(PlaybackRegion.TIMELINE, run.overlay.region)
+        run.ui.touchPicture()
+        assertEquals(PlaybackRegion.PICTURE, run.overlay.region)
+        run.ui.touchPicture()
+        assertEquals(PlaybackRegion.TIMELINE, run.overlay.region)
+        assertEquals(listOf("play:false"), run.player.commands)
+
+        run.ui.touchPlayPause()
+        run.receive()
+        run.ui.hideTouchControls()
+        assertEquals(PlaybackRegion.PICTURE, run.overlay.region)
+        assertEquals(listOf("play:false", "play:true"), run.player.commands)
+    }
+
+    @Test fun mobileStopFromDiagnosticsUsesTheExistingTerminalPath() {
+        val run = Playing()
+        run.ui.activateEntry(PlaybackPage.EVENTS)
+        run.ui.touchStop()
+        assertEquals(PlaybackOutcome.STOPPED, run.runtime.terminal?.outcome)
+        assertEquals(1, run.player.releases)
+    }
+
     @Test fun videoChoiceOrderIsSharedAcrossPositionAndFocusUpdatesAndRefreshesWithTrackOptions() {
         val automatic = PlaybackMediaPolicy.NativeDefault
         val fixed = List(156) { automatic.copy(video = FixedSetupVideo(HlsLogicalIdentity())) }
@@ -458,6 +554,20 @@ class PlaybackInteractionTest {
         assertFalse(fallback.appliesTo(CurrentNetworkDns))
         assertTrue(fallback.copy(profile = CurrentNetworkDns.id, protocol = null, resolverFamily = null,
             verifiedBinding = null).appliesTo(CurrentNetworkDns))
+    }
+
+    @Test fun touchDiagnosticsCanSwitchBetweenAllPages() {
+        val run = Playing()
+        run.ui.activateEntry(PlaybackPage.OVERVIEW)
+        for (page in PlaybackPage.entries) {
+            run.ui.touchDiagnosticPage(page)
+            assertEquals(PlaybackRegion.DIAGNOSTICS, run.overlay.region)
+            assertEquals(page, run.overlay.page)
+        }
+        run.ui.systemBack()
+        assertEquals(PlaybackRegion.ENTRIES, run.overlay.region)
+        run.ui.touchDiagnosticPage(PlaybackPage.VIDEO)
+        assertEquals(PlaybackRegion.ENTRIES, run.overlay.region)
     }
 
     @Test fun adjacentTabsStopAtBothEndsAndAKeyHoldCannotSwitchTwice() {

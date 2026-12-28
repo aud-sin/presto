@@ -463,4 +463,14 @@
     <string name="clash_invalid">This DNS profile has no valid exportable endpoint.</string>
     <string name="clash_current_dns">Current network DNS cannot be exported as a specific DNS endpoint.</string>
     <string name="clash_encrypted">Clash Meta export currently supports ordinary UDP and TCP DNS only.</string>
+    <string name="mobile_play">Play</string>
+    <string name="mobile_pause">Pause</string>
+    <string name="mobile_network">Network</string>
+    <string name="mobile_stop">End playback</string>
+    <string name="mobile_show_controls">Show playback controls</string>
+    <string name="mobile_hide_controls">Hide playback controls</string>
+    <string name="mobile_close_diagnostics">Close playback diagnostics</string>
+    <string name="mobile_close_track_selection">Close track selection</string>
+    <string name="mobile_seek_back_ten">Go back 10 seconds</string>
+    <string name="mobile_seek_forward_ten">Go forward 10 seconds</string>
 </resources>

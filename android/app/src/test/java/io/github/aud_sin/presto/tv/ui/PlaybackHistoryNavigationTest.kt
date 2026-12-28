@@ -31,6 +31,36 @@ class PlaybackHistoryNavigationTest {
         assertNull(HistoryBrowsing().benchmark.selectedId)
     }
 
+    @Test fun mobileRecordSelectionOpensOnlyTheRequestedDetailAndBackKeepsTheListSelection() {
+        val browsing = HistoryBrowsing()
+        browsing.benchmark.selectRecord("benchmark", mobile = true)
+        assertEquals("benchmark", browsing.mobileDetailId)
+        assertEquals("benchmark", browsing.benchmark.selectedId)
+        browsing.benchmark.closeMobileDetail()
+        assertNull(browsing.mobileDetailId)
+        assertEquals("benchmark", browsing.benchmark.selectedId)
+
+        browsing.select(HistoryCategory.PLAYBACK)
+        browsing.playback.selectRecord("playback", mobile = true)
+        assertEquals("playback", browsing.mobileDetailId)
+        browsing.playback.retainMobileDetail(listOf("playback", "another"))
+        assertEquals("playback", browsing.mobileDetailId)
+        browsing.playback.retainMobileDetail(listOf("another"))
+        assertNull(browsing.mobileDetailId)
+        assertEquals("benchmark", browsing.benchmark.selectedId)
+    }
+
+    @Test fun televisionRecordSelectionStaysInTheListAndSummaryLayout() {
+        val browsing = HistoryBrowsing()
+        browsing.benchmark.selectRecord("first", mobile = false)
+        assertEquals("first", browsing.benchmark.selectedId)
+        assertNull(browsing.mobileDetailId)
+        browsing.select(HistoryCategory.PLAYBACK)
+        browsing.playback.selectRecord("second", mobile = false)
+        assertEquals("second", browsing.playback.selectedId)
+        assertNull(browsing.mobileDetailId)
+    }
+
     @Test fun groupsByLocalTerminalDayAndSelectsValidFallbackAfterDelete() {
         val valid = PlaybackHistoryRecord("newer", reportFixture(time = Instant.parse("2026-12-12T23:30:00Z").toEpochMilli()))
         val unknown = PlaybackHistoryRecord("unknown", reportFixture(time = null))

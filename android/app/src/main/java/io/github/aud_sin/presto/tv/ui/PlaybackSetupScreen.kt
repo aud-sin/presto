@@ -299,6 +299,7 @@ private fun NetworkConnectionPage(host: PlaybackSetupHost, configuration: SetupC
 
 @Composable
 internal fun RestorePlaybackFocus(focus: TvPageFocus, preferred: Any, available: List<Any>? = null) {
+    if (LocalMobileCompatibility.current) return
     LaunchedEffect(focus) {
         withFrameNanos { }
         focus.restore(preferred)
@@ -313,6 +314,7 @@ internal fun RestorePlaybackFocus(focus: TvPageFocus, preferred: Any, available:
 
 @Composable
 internal fun PlaybackDone(host: PlaybackSetupHost, modifier: Modifier = Modifier) {
+    if (LocalMobilePageBack.current) return
     PrestoButton(onClick = { host.back() }, modifier = modifier, focusId = PlaybackSetupControl.DONE) {
         Text(stringResource(R.string.bench_done))
     }

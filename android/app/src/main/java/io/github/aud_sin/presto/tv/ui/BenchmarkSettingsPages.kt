@@ -256,6 +256,7 @@ internal fun SettingsIdentity(icon: Int, title: Int, description: Int?, wide: Bo
 
 @Composable
 internal fun SetupDone(back: () -> Unit) {
+    if (LocalMobilePageBack.current) return
     BenchmarkAction(stringResource(R.string.bench_done), back, Modifier.fillMaxWidth(), focusId = R.string.bench_done, minHeight = 52.dp)
 }
 

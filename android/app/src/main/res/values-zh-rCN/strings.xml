@@ -454,4 +454,14 @@
     <string name="clash_invalid">此 DNS 配置没有有效的可导出端点。</string>
     <string name="clash_current_dns">当前网络 DNS 无法导出为确定的 DNS 端点。</string>
     <string name="clash_encrypted">Clash Meta 配置导出目前仅支持普通 UDP 和 TCP DNS。</string>
+    <string name="mobile_play">播放</string>
+    <string name="mobile_pause">暂停</string>
+    <string name="mobile_network">网络诊断</string>
+    <string name="mobile_stop">结束播放</string>
+    <string name="mobile_show_controls">显示播放控件</string>
+    <string name="mobile_hide_controls">隐藏播放控件</string>
+    <string name="mobile_close_diagnostics">关闭播放诊断</string>
+    <string name="mobile_close_track_selection">关闭轨道选择</string>
+    <string name="mobile_seek_back_ten">后退 10 秒</string>
+    <string name="mobile_seek_forward_ten">前进 10 秒</string>
 </resources>

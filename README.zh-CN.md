@@ -6,13 +6,13 @@
 
 Presto 是一个独立、免费、开源的项目，使用公开的 Apple TV 预告片，帮助你了解 DNS 解析、媒体交付及流媒体播放表现。
 
-Presto 提供两个相互独立的客户端：Android TV 原生应用及 Windows 命令行工具。两者采用一致的测量原则及部分可移植数据格式，同时拥有各自的功能、版本及发行周期。
+Presto 提供两个相互独立的客户端：支持 Android 手机和电视的原生应用及 Windows 命令行工具。两者采用一致的测量原则及部分可移植数据格式，同时拥有各自的功能、版本及发行周期。
 
 使用 Presto 无需 Apple 设备、Apple 账户或 Apple TV 订阅。
 
-## Android TV
+## Android
 
-Presto for Android TV v0.2.2 将受控媒体交付测量及播放诊断带到电视上，提供专为遥控器操作设计的原生界面。本次更新支持从性能测试结果和历史记录导出 Clash Meta 配置。
+Presto for Android v0.2.5 通过同一个 APK 为手机和电视提供媒体交付测量与播放诊断。手机支持触屏操作及自适应横竖屏布局，电视继续使用遥控器界面。
 
 ### 性能测试
 
@@ -55,15 +55,13 @@ Presto for Android TV v0.2.2 将受控媒体交付测量及播放诊断带到电
 
 ### 开始使用
 
-从 [GitHub Releases](https://github.com/aud-sin/presto/releases) 下载适用的 Android TV APK，并通过设备支持的安装方式进行安装。
-
-需要 Android TV 8.0 (API 26) 或更高版本。请参阅对应版本的发行说明，了解已验证的兼容性、安装要求及已知限制。
+从 [GitHub Releases](https://github.com/aud-sin/presto/releases) 下载签名版 Android APK，并在设备上打开安装。需要 Android 8.0（API 26）或更高版本。
 
 Presto 无须修改系统 DNS 设置。性能测试及播放需要满足相应的网络条件，包括无 VPN 环境。
 
 ### 使用文档
 
-- [Android TV 用户指南](docs/user-guide.zh-CN.md)
+- [Android 用户指南](docs/user-guide.zh-CN.md)
 - [测量指标参考](docs/measurement-reference.md)
 - [隐私政策](android/privacy/PRIVACY.zh-CN.md)
 - [Android 开发及实现文档（英文）](android/README.md)

@@ -294,10 +294,48 @@ internal class PlaybackInteraction(
         restartHide()
     }
 
+    fun touchBack() {
+        observe()
+        if (!active) return
+        when (view.region) {
+            PlaybackRegion.SELECTOR -> backFromSelector()
+            PlaybackRegion.DIAGNOSTICS -> move(PlaybackRegion.ENTRIES)
+            else -> systemBack()
+        }
+    }
+
+    fun touchPicture() {
+        observe()
+        if (!active) return
+        when {
+            view.region == PlaybackRegion.PICTURE -> showTouchControls()
+            view.region == PlaybackRegion.DIAGNOSTICS -> move(PlaybackRegion.ENTRIES)
+            view.region in controls -> move(PlaybackRegion.PICTURE)
+        }
+    }
+
+    fun hideTouchControls() {
+        observe()
+        if (active && view.region in controls && held.isEmpty() && runtime.waiting == null &&
+            runtime.firstFrame != null && runtime.intentPlaying && runtime.engine.playing
+        ) move(PlaybackRegion.PICTURE)
+    }
+
     fun activateEntry(page: PlaybackPage) {
         observe()
         if (!active || view.region !in controls) return
         initialOpportunity = false
+        move(PlaybackRegion.DIAGNOSTICS, page)
+    }
+
+    fun touchStop() {
+        observe()
+        if (active && (view.region in controls || view.region == PlaybackRegion.DIAGNOSTICS)) stop()
+    }
+
+    fun touchDiagnosticPage(page: PlaybackPage) {
+        observe()
+        if (!active || view.region != PlaybackRegion.DIAGNOSTICS || view.page == page) return
         move(PlaybackRegion.DIAGNOSTICS, page)
     }
 
@@ -308,6 +346,42 @@ internal class PlaybackInteraction(
         move(PlaybackRegion.CIRCLES)
         view = view.copy(hud = !view.hud, circle = PlaybackCircleIcon.HUD)
     }
+
+    fun showTouchControls() {
+        observe()
+        if (!active || view.region != PlaybackRegion.PICTURE) return
+        initialOpportunity = false
+        move(PlaybackRegion.TIMELINE)
+    }
+
+    fun touchSeek(fraction: Float) {
+        observe()
+        if (!active || !touchTransportAvailable || !fraction.isFinite()) return
+        val duration = runtime.engine.durationMs?.takeIf { it > 0 } ?: return
+        initialOpportunity = false
+        if (attempt.commitSeek((duration * fraction.coerceIn(0f, 1f)).toLong()) &&
+            view.region != PlaybackRegion.DIAGNOSTICS
+        ) move(PlaybackRegion.TIMELINE)
+        restartHide()
+    }
+
+    fun touchSkip(seconds: Int) {
+        observe()
+        if (!active || !touchTransportAvailable) return
+        initialOpportunity = false
+        attempt.refreshPosition()
+        if (active && touchTransportAvailable) attempt.seekBy(seconds * 1_000L)
+        restartHide()
+    }
+
+    fun touchPlayPause() {
+        observe()
+        if (!active) return
+        if (view.region == PlaybackRegion.DIAGNOSTICS) attempt.setPlaying(!runtime.intentPlaying)
+        else activateTimeline()
+    }
+
+    private val touchTransportAvailable get() = view.region in controls || view.region == PlaybackRegion.DIAGNOSTICS
 
     fun activateTimeline() {
         observe()
@@ -412,7 +486,7 @@ internal class PlaybackInteraction(
                             choices.getOrNull(index)?.let { view = view.copy(subtitleVisit = textVisit.copy(focused = it)) }
                         }
                         PlaybackKey.OK -> confirmSubtitle(textVisit.focused, textVisit)
-                        PlaybackKey.BACK -> closeSelector()
+                        PlaybackKey.BACK -> backFromSelector()
                         else -> Unit
                     }
                     return
@@ -425,10 +499,7 @@ internal class PlaybackInteraction(
                         choices.getOrNull(index)?.let { view = view.copy(selectionVisit = visit.copy(focused = it)) }
                     }
                     PlaybackKey.OK -> confirmCandidate(visit.focused, visit)
-                    PlaybackKey.BACK -> if (visit.source == null && selected?.recovery == true) {
-                        view = view.copy(selectionVisit = null, keepPreviousFocused = false)
-                        move(PlaybackRegion.RECOVERY)
-                    } else closeSelector()
+                    PlaybackKey.BACK -> backFromSelector()
                     else -> Unit
                 }
             }
@@ -452,6 +523,14 @@ internal class PlaybackInteraction(
                 else -> Unit
             }
         }
+    }
+
+    private fun backFromSelector() {
+        val visit = view.selectionVisit
+        if (visit != null && visit.source == null && selected?.recovery == true) {
+            view = view.copy(selectionVisit = null, keepPreviousFocused = false)
+            move(PlaybackRegion.RECOVERY)
+        } else closeSelector()
     }
 
     private fun diagnose(key: PlaybackKey) {

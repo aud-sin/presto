@@ -56,12 +56,13 @@ internal fun BenchmarkPage(
     restoreOnEntry: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val mobile = LocalMobileCompatibility.current
     var waiting by remember { mutableStateOf(true) }
     Column(
         Modifier.fillMaxSize().focusRequester(pageFocus)
             .focusProperties { onExit = { pageFocus.saveFocusedChild() } }.focusGroup()
             .onGloballyPositioned {
-                if (waiting && restoreOnEntry) {
+                if (!mobile && waiting && restoreOnEntry) {
                     waiting = false
                     val restored = controls?.restorePrevious() == true || pageFocus.restoreFocusedChild()
                     if (!restored && controls?.restore(preferredFocus) != true) fallback?.requestFocus()
@@ -132,6 +133,7 @@ internal fun BenchmarkConfirm(
     preferHorizontalActions: Boolean = false,
 ) {
     val focus = remember { FocusRequester() }
+    val mobile = LocalMobileCompatibility.current
     var waiting by remember { mutableStateOf(true) }
     Dialog(onDismissRequest = dismiss) {
         Box(
@@ -140,7 +142,7 @@ internal fun BenchmarkConfirm(
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(TvTokens.gutter)
                     .onGloballyPositioned {
-                        if (waiting) {
+                        if (!mobile && waiting) {
                             waiting = false
                             focus.requestFocus()
                         }

@@ -4,6 +4,13 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,6 +45,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.tv.material3.Text
@@ -54,9 +63,17 @@ internal fun PlaybackTimeline(
     dimmed: Boolean,
     onActivate: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onTouchSeek: ((Float) -> Unit)? = null,
+    onTouchDrag: ((Boolean) -> Unit)? = null,
+    touchLayout: Boolean = false,
 ) {
+    val seek by rememberUpdatedState(onTouchSeek)
+    val onDrag by rememberUpdatedState(onTouchDrag)
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
     val state = playback.value
-    val timeline = state.timelineValues()
+    val actualTimeline = state.timelineValues()
+    val candidate = dragFraction?.let { fraction -> actualTimeline.durationMs?.let { (it * fraction).toLong() } }
+    val timeline = if (candidate == null) actualTimeline else actualTimeline.copy(markerMs = candidate)
     val marker = timeline.markerMs?.let { it.toFloat() / checkNotNull(timeline.durationMs) }
     val optics by animateFloatAsState(if (dimmed) 1f else 0f, tween(200, easing = playbackEase), label = "Timeline optics")
     val opacity = 1f - optics * .5f
@@ -81,12 +98,34 @@ internal fun PlaybackTimeline(
         progressBarRangeInfo = if (preview || marker == null) ProgressBarRangeInfo.Indeterminate
             else ProgressBarRangeInfo(marker, 0f..1f)
         if (onActivate != null) onClick { onActivate(); true }
+        if (onTouchSeek != null) setProgress { fraction -> onTouchSeek(fraction); true }
     }) {
-        Canvas(Modifier.fillMaxWidth().height(units.dp(8f))) {
+        val touchTrack = if (onTouchSeek != null) Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                if (size.width == 0) return@awaitEachGesture
+                fun fraction(x: Float) = (x / size.width).coerceIn(0f, 1f)
+                down.consume()
+                onDrag?.invoke(true)
+                dragFraction = fraction(down.position.x)
+                try {
+                    if (drag(down.id) { change ->
+                            dragFraction = fraction(change.position.x)
+                            change.consume()
+                        }
+                    ) dragFraction?.let { seek?.invoke(it) }
+                } finally {
+                    dragFraction = null
+                    onDrag?.invoke(false)
+                }
+            }
+        } else Modifier
+        val touchTrackSize = touchLayout || onTouchSeek != null
+        Canvas(Modifier.fillMaxWidth().then(touchTrack).height(if (touchTrackSize) 48.dp else units.dp(8f))) {
             val playedEnd = (timeline.playedMs?.toFloat()?.div(timeline.durationMs ?: 1L) ?: 0f) * size.width
             val bufferedEnd = timeline.bufferedThroughMs?.let { it.toFloat() / checkNotNull(timeline.durationMs) * size.width }
                 ?: playedEnd
-            val trackTop = units.dp(.5f).toPx()
+            val trackTop = if (touchTrackSize) (size.height - units.dp(7f).toPx()) / 2 else units.dp(.5f).toPx()
             val trackHeight = units.dp(7f).toPx()
             val track = Path().apply {
                 addRoundRect(RoundRect(0f, trackTop, size.width, trackTop + trackHeight, CornerRadius(trackHeight / 2)))
@@ -105,10 +144,16 @@ internal fun PlaybackTimeline(
                     Size(width, height))
             }
             if (preview) markerAt(playedEnd, units.dp(.5f).toPx(), trackTop, trackHeight)
-            if (marker != null) markerAt(marker * size.width, units.dp(1f).toPx(), 0f, size.height)
+            if (marker != null) markerAt(marker * size.width, units.dp(1f).toPx(),
+                if (touchTrackSize) trackTop else 0f, if (touchTrackSize) trackHeight else size.height)
         }
         Spacer(Modifier.height(units.dp(1f)))
-        SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
+        if (touchLayout) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TimeText(units, elapsed, opacity)
+                TimeText(units, remaining, opacity)
+            }
+        } else SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
             val left = subcompose("Before elapsed") {
                 Row(verticalAlignment = Alignment.CenterVertically) {

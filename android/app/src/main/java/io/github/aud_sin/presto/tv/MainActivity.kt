@@ -1,8 +1,12 @@
 package io.github.aud_sin.presto.tv
 
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.aud_sin.presto.tv.ui.LocalMobileCompatibility
 import android.net.ConnectivityManager
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.ScrollState
@@ -63,6 +67,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private var userLeavingPlaybackHost = false
     private val playbackRemote = PlaybackRemote()
+    private val mobile by lazy { !packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }
 
     override fun onPause() {
         val playback = (application as PrestoApplication).playback
@@ -93,8 +98,9 @@ class MainActivity : ComponentActivity() {
         super.onUserLeaveHint()
     }
 
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (receiveFormalQualificationKey(event)) return true
+        if (mobile && event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
         val page = (application as PrestoApplication).playback.formal?.page?.value
         return playbackRemote.dispatch(event, (page as? FormalPlaybackPage.Player)?.interaction) || super.dispatchKeyEvent(event)
     }
@@ -119,56 +125,59 @@ class MainActivity : ComponentActivity() {
             val playbackReport = remember(presto) { PlaybackReportNavigation(presto.playbackReports) }
             var diagnosticsPage by remember { mutableStateOf(DiagnosticsPage.SUMMARY) }
             val developmentSession = remember { BenchmarkUiSession() }
-            PrestoApp(
-                store = presto.preferences,
-                geoIp = geoIp,
-                benchmarkPage = benchmarkSession.page,
-                historyPage = history.page,
-                playbackReport = playbackReport,
-                playbackSetup = presto.playbackSetup,
-                formalPlayback = checkNotNull(presto.playback.formal),
-                enterPlaybackSetup = presto::enterPlaybackSetup,
-                leavePlaybackSetup = presto::leavePlaybackSetup,
-                diagnosticsPage = diagnosticsPage,
-                benchmark = { onBusy ->
-                    BenchmarkScreen(networks, lifecycle, window, catalogues, configuration, benchmarkSession, presto.playback, onBusy,
-                        development = if (debuggable) { entryBusy ->
-                            DevelopmentBenchmarkScreen(networks, lifecycle, catalogues, fixed, developmentSession, presto.playback, entryBusy)
-                        } else null,
-                    )
-                },
-                history = { toBenchmark ->
-                    HistoryScreen(catalogues, history, presto.historyBrowsing, presto.playbackReports, playbackReport,
-                        toBenchmark, onReplay = replay@{ replay ->
-                        val snapshot = networks.snapshot()
-                        val network = replay.connection(snapshot)
-                        val problem = networkProblem(snapshot, network, monitorFailed = false)
-                        if (problem != null) return@replay if (problem == R.string.bench_network_missing) {
-                            if (replay is HistoryReplay.Ready.Ordinary) R.string.history_transport_unavailable
-                            else R.string.history_network_unavailable
-                        } else problem
-                        checkNotNull(network)
-                        val request = when (replay) {
-                            is HistoryReplay.Ready.Ordinary -> {
-                                if (replay.configuration.media.values.any {
-                                    networks.unavailableFamily(network.network, it) != null
-                                }) return@replay R.string.history_family_unavailable
-                                BenchmarkRequest(replay.configuration, network, null, fromHistory = true)
+            CompositionLocalProvider(LocalMobileCompatibility provides mobile) {
+                PrestoApp(
+                    store = presto.preferences,
+                    geoIp = geoIp,
+                    benchmarkPage = benchmarkSession.page,
+                    historyPage = history.page,
+                    mobileHistoryDetailOpen = mobile && presto.historyBrowsing.mobileDetailId != null,
+                    playbackReport = playbackReport,
+                    playbackSetup = presto.playbackSetup,
+                    formalPlayback = checkNotNull(presto.playback.formal),
+                    enterPlaybackSetup = presto::enterPlaybackSetup,
+                    leavePlaybackSetup = presto::leavePlaybackSetup,
+                    diagnosticsPage = diagnosticsPage,
+                    benchmark = { onBusy ->
+                        BenchmarkScreen(networks, lifecycle, window, catalogues, configuration, benchmarkSession, presto.playback, onBusy,
+                            development = if (debuggable) { entryBusy ->
+                                DevelopmentBenchmarkScreen(networks, lifecycle, catalogues, fixed, developmentSession, presto.playback, entryBusy)
+                            } else null,
+                        )
+                    },
+                    history = { toBenchmark ->
+                        HistoryScreen(catalogues, history, presto.historyBrowsing, presto.playbackReports, playbackReport,
+                            toBenchmark, onReplay = replay@{ replay ->
+                            val snapshot = networks.snapshot()
+                            val network = replay.connection(snapshot)
+                            val problem = networkProblem(snapshot, network, monitorFailed = false)
+                            if (problem != null) return@replay if (problem == R.string.bench_network_missing) {
+                                if (replay is HistoryReplay.Ready.Ordinary) R.string.history_transport_unavailable
+                                else R.string.history_network_unavailable
+                            } else problem
+                            checkNotNull(network)
+                            val request = when (replay) {
+                                is HistoryReplay.Ready.Ordinary -> {
+                                    if (replay.configuration.media.values.any {
+                                        networks.unavailableFamily(network.network, it) != null
+                                    }) return@replay R.string.history_family_unavailable
+                                    BenchmarkRequest(replay.configuration, network, null, fromHistory = true)
+                                }
+                                is HistoryReplay.Ready.Controlled -> BenchmarkRequest(
+                                    benchmarkSession.configuration, network, replay.saved.plan, fromHistory = true,
+                                )
                             }
-                            is HistoryReplay.Ready.Controlled -> BenchmarkRequest(
-                                benchmarkSession.configuration, network, replay.saved.plan, fromHistory = true,
-                            )
-                        }
-                        benchmarkSession.configurationPage()
-                        benchmarkSession.historyReplay = request
-                        toBenchmark()
-                        null
-                    })
-                },
-                diagnostics = {
-                    NetworkDiagnosticsScreen(networks, lifecycle, diagnosticsPage) { diagnosticsPage = it }
-                },
-            )
+                            benchmarkSession.configurationPage()
+                            benchmarkSession.historyReplay = request
+                            toBenchmark()
+                            null
+                        })
+                    },
+                    diagnostics = {
+                        NetworkDiagnosticsScreen(networks, lifecycle, diagnosticsPage) { diagnosticsPage = it }
+                    },
+                )
+            }
         }
     }
 }
@@ -198,6 +207,7 @@ internal fun TvResultPanel(
 
 @Composable
 internal fun Modifier.tvResultScrolling(scroll: ScrollState, focusWhenContentFits: Boolean): Modifier {
+    if (LocalMobileCompatibility.current) return focusable(enabled = focusWhenContentFits || scroll.canScrollForward || scroll.canScrollBackward).verticalScroll(scroll)
     var focused by remember { mutableStateOf(false) }
     val colours = LocalPrestoColours.current
     return border(2.dp, if (focused) colours.focus else Color.Transparent, TvTokens.cardShape)

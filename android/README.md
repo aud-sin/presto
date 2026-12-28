@@ -1,6 +1,10 @@
-# Presto for Android TV
+# Presto for Android
 
-Presto for Android TV v0.2.2 is a native Kotlin and Jetpack Compose for TV client. It contains the Benchmark and Playback workflows, History, read-only Network Diagnostics, Settings and offline tests of the Windows v0.2.0 measurement contract. The Windows CLI and Android TV client have independent runtimes, versions and builds.
+Presto for Android v0.2.5 provides Benchmark, Playback, History, Network Diagnostics and Settings in one native APK for phones and televisions. The Android app and Windows CLI have independent runtimes, versions and builds.
+
+## Phone controls (v0.2.5)
+
+Use the bottom navigation bar to switch screens. In Playback, tap the video to show controls, seek on the timeline, and use the icons beside the title to choose supported tracks or toggle the HUD. Playback diagnostics appear below the video in portrait and beside it in landscape. Benchmark and Playback History open saved records in separate detail pages.
 
 ## Clash Meta configuration export (v0.2.2)
 
@@ -34,7 +38,7 @@ The ledger tests use temporary SQLite databases and the same SQL as the app. The
 
 ## Installation
 
-Use the signed APK from [GitHub Releases](https://github.com/aud-sin/presto/releases) for ordinary use. Android TV 8.0 (API 26) or later is required. See the [user guide](../docs/user-guide.md), [measurement reference](../docs/measurement-reference.md) and [Privacy Policy](privacy/PRIVACY.md).
+Use the signed APK from [GitHub Releases](https://github.com/aud-sin/presto/releases) for ordinary use. Android 8.0 (API 26) or later is required. See the [user guide](../docs/user-guide.md), [measurement reference](../docs/measurement-reference.md) and [Privacy Policy](privacy/PRIVACY.md).
 
 ## Third-party licences
 

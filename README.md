@@ -6,13 +6,13 @@ English | [简体中文](README.zh-CN.md)
 
 Presto is an independent, free and open-source project for understanding DNS resolution, media delivery and streaming playback performance using publicly available Apple TV trailers.
 
-Presto provides two independent clients: a native application for Android TV and a command-line tool for Windows. They share measurement principles and selected portable data formats, whilst maintaining their own features, versions and release schedules.
+Presto provides two independent clients: a native application for Android phones and televisions and a command-line tool for Windows. They share measurement principles and selected portable data formats, whilst maintaining their own features, versions and release schedules.
 
 No Apple device, Apple account or Apple TV subscription is required.
 
-## Android TV
+## Android
 
-Presto for Android TV v0.2.2 brings controlled media delivery measurements and playback diagnostics to the television, with a native interface designed for remote control. The latest update adds configuration export to Clash Meta for Android from Benchmark Results and History.
+Presto for Android v0.2.5 brings media delivery measurements and playback diagnostics to phones and televisions in one APK. Phones use touch navigation and adaptive portrait and landscape layouts. Televisions use the remote-control interface.
 
 ### Benchmark
 
@@ -55,15 +55,13 @@ Playback reports describe sessions within Presto. They do not measure playback i
 
 ### Getting started
 
-Download the applicable Android TV APK from [GitHub Releases](https://github.com/aud-sin/presto/releases) and install it using a supported installation method on your device.
-
-Android TV 8.0 (API 26) or later is required. Consult the corresponding release notes for tested compatibility, installation requirements and known limitations.
+Download the signed Android APK from [GitHub Releases](https://github.com/aud-sin/presto/releases) and open it on your device. Android 8.0 (API 26) or later is required.
 
 Presto does not require you to change your system DNS settings. Benchmarking and playback require the applicable eligible network conditions, including a VPN-free environment.
 
 ### Documentation
 
-- [Android TV user guide](docs/user-guide.md)
+- [Android user guide](docs/user-guide.md)
 - [Measurement reference](docs/measurement-reference.md)
 - [Privacy Policy](android/privacy/PRIVACY.md)
 - [Android build instructions](android/README.md)

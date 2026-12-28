@@ -203,8 +203,10 @@ internal fun ColumnScope.BenchmarkTechnical(result: ResultPresentation, details:
                     SmallResultNote(stringResource(R.string.bench_upstream))
                     if (profile == CurrentNetworkDns) SmallResultNote(stringResource(R.string.bench_platform_dns_evidence))
                 }
-                BenchmarkAction(stringResource(R.string.bench_back), back, Modifier.fillMaxWidth(),
-                    focusId = R.string.bench_back, minHeight = 54.dp)
+                if (!LocalMobilePageBack.current) {
+                    BenchmarkAction(stringResource(R.string.bench_back), back, Modifier.fillMaxWidth(),
+                        focusId = R.string.bench_back, minHeight = 54.dp)
+                }
             }
         },
         second = { modifier ->

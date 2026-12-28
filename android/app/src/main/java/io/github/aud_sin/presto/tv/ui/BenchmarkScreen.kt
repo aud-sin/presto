@@ -302,7 +302,8 @@ internal fun BenchmarkScreen(
                     else -> null
                 },
             ) {
-                if (!page.hasSetupLayout && !page.isSettingChoice && !page.hasResultLayout && page != BenchmarkPageId.CONFIGURATION) {
+                if (!LocalMobilePageBack.current && !page.hasSetupLayout && !page.isSettingChoice &&
+                    !page.hasResultLayout && page != BenchmarkPageId.CONFIGURATION) {
                     BenchmarkAction(stringResource(R.string.bench_back), ::back, Modifier.focusRequester(fallback),
                         focusId = R.string.bench_back)
                 }

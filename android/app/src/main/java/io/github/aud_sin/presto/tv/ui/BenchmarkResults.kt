@@ -79,7 +79,7 @@ internal fun ColumnScope.BenchmarkResults(
 
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val pageHeight = maxHeight
-        val scrollPage = resultsPageScrolls(maxWidth, pageHeight, LocalDensity.current.fontScale)
+        val scrollPage = LocalMobileCompatibility.current || resultsPageScrolls(maxWidth, pageHeight, LocalDensity.current.fontScale)
         val pageScroll = rememberScrollState()
         val scrolling = if (scrollPage) Modifier.verticalScroll(pageScroll) else Modifier
         Column(Modifier.fillMaxSize().then(scrolling), verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
@@ -205,8 +205,10 @@ internal fun ColumnScope.BenchmarkResults(
                     enabled = canRerun, focusId = R.string.bench_rerun, minHeight = 42.dp)
                 BenchmarkAction(stringResource(R.string.bench_export_report), export, Modifier.weight(1f),
                     enabled = canExport, focusId = R.string.bench_export_report, minHeight = 42.dp)
-                BenchmarkAction(stringResource(R.string.bench_finish), finish, Modifier.weight(1f),
-                    focusId = R.string.bench_finish, minHeight = 42.dp)
+                if (!LocalMobilePageBack.current) {
+                    BenchmarkAction(stringResource(R.string.bench_finish), finish, Modifier.weight(1f),
+                        focusId = R.string.bench_finish, minHeight = 42.dp)
+                }
             }
         }
     }
@@ -226,9 +228,10 @@ private fun ResultsReadOnlyPane(
     focusWhenContentFits: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val mobile = LocalMobileCompatibility.current
     Column(
-        Modifier.fillMaxWidth().heightIn(max = maxHeight)
-            .tvResultScrolling(rememberScrollState(), focusWhenContentFits),
+        Modifier.fillMaxWidth().then(if (mobile) Modifier else Modifier.heightIn(max = maxHeight)
+            .tvResultScrolling(rememberScrollState(), focusWhenContentFits)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
@@ -299,6 +302,23 @@ private fun RankingCells(
     provisional: Boolean = false,
 ) {
     val style = if (header) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge
+    if (LocalMobileCompatibility.current) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(if (rank == null) service else stringResource(R.string.bench_ranked_service, rank, service),
+                style = if (header) style else MaterialTheme.typography.titleMedium)
+            if (!header && (rank == null || provisional || profileSuffix != null)) {
+                Text(listOfNotNull(profileSuffix, stringResource(R.string.bench_unranked).takeIf { rank == null },
+                    stringResource(R.string.bench_provisional).takeIf { provisional }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onTime != null) Text(onTime, Modifier.weight(1f), style = style, textAlign = TextAlign.Center)
+                Text(success, Modifier.weight(1f), style = style, textAlign = TextAlign.Center)
+                Text(speed, Modifier.weight(1f), style = style, textAlign = TextAlign.Center)
+            }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(if (onTime == null) 1.6f else 1.9f)) {
@@ -331,7 +351,8 @@ internal fun MetricPair(
 
 @Composable
 private fun Metric(label: String, value: String, note: String?, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val colours = LocalPrestoColours.current
+    Column(modifier.then(if (LocalMobileCompatibility.current) Modifier.background(colours.control, TvTokens.rowShape).padding(10.dp) else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SmallResultNote(label)
         Text(value, style = MaterialTheme.typography.headlineMedium)
         if (note != null) SmallResultNote(note)

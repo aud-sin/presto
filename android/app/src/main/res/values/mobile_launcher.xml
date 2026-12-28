@@ -1,0 +1,4 @@
+<resources>
+    <color name="presto_launcher_background">#18181A</color>
+    <item type="drawable" name="launcher_icon">@drawable/mobile_icon</item>
+</resources>

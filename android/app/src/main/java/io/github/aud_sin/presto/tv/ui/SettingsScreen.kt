@@ -290,6 +290,7 @@ private fun AboutScreen(back: () -> Unit, licences: () -> Unit) {
 
 @Composable
 internal fun SettingsExit(back: () -> Unit, done: Boolean = false, modifier: Modifier = Modifier) {
+    if (LocalMobilePageBack.current) return
     val label = if (done) R.string.bench_finish else R.string.bench_back
     BenchmarkAction(stringResource(label), back, modifier.fillMaxWidth(), focusId = label, minHeight = 54.dp)
 }

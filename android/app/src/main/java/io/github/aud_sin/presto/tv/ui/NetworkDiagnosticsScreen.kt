@@ -109,8 +109,10 @@ internal fun NetworkDiagnosticsScreen(
                         TvResultPanel(Modifier.weight(1f).trackTvFocus(R.string.diagnostics_local_routes), result = Unit) {
                             DiagnosticsEvidence(snapshot, monitoringUnavailable)
                         }
-                        BenchmarkAction(stringResource(R.string.bench_back), { back?.let(navigate) }, Modifier.fillMaxWidth(),
-                            focusId = R.string.bench_back, minHeight = 54.dp)
+                        if (!LocalMobilePageBack.current) {
+                            BenchmarkAction(stringResource(R.string.bench_back), { back?.let(navigate) }, Modifier.fillMaxWidth(),
+                                focusId = R.string.bench_back, minHeight = 54.dp)
+                        }
                     }
                 }
             }

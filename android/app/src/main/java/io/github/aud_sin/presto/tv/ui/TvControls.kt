@@ -66,7 +66,19 @@ internal fun PrestoButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colours = LocalPrestoColours.current
-    val frame = modifier.trackTvFocus(focusId, enabled).heightIn(min = minHeight).widthIn(min = 64.dp)
+    val mobile = LocalMobileCompatibility.current
+    val frame = modifier.trackTvFocus(focusId, enabled).heightIn(min = if (mobile) maxOf(48.dp, minHeight.coerceAtMost(52.dp)) else minHeight).widthIn(min = 64.dp)
+    if (mobile) {
+        MobileSurface(frame, onClick, enabled, TvTokens.rowShape, Role.Button,
+            container = if (enabled && !destructive && focusId in setOf(R.string.bench_start, PlaybackSetupControl.PLAY)) colours.accent else colours.control,
+            foreground = when {
+                !enabled -> colours.disabledText
+                destructive -> colours.error
+                focusId in setOf(R.string.bench_start, PlaybackSetupControl.PLAY) -> colours.onAccent
+                else -> colours.text
+            }) { ButtonLabel(content) }
+        return
+    }
     if (!enabled) {
         Box(frame.background(colours.control, TvTokens.pillShape).semantics(mergeDescendants = true) {
             role = Role.Button
@@ -90,7 +102,7 @@ internal fun PrestoButton(
     val focusGlow = if (focused == false) Glow.None else colours.focusGlow
     Surface(
         onClick = onClick,
-        modifier = surfaceFrame.semantics { role = Role.Button },
+        modifier = surfaceFrame.mobileTap(onClick).semantics { role = Role.Button },
         shape = ClickableSurfaceDefaults.shape(shape = TvTokens.pillShape),
         colors = actionColours(destructive, focused),
         scale = ClickableSurfaceDefaults.scale(scale = if (focused == true) focusScale else 1f, focusedScale = focusScale),
@@ -133,7 +145,8 @@ internal fun PrestoSettingsRow(
 ) {
     val colours = LocalPrestoColours.current
     var focused by remember { mutableStateOf(false) }
-    val frame = modifier.fillMaxWidth().heightIn(min = minHeight)
+    val mobile = LocalMobileCompatibility.current
+    val frame = modifier.fillMaxWidth().heightIn(min = if (mobile) maxOf(48.dp, minHeight.coerceAtMost(58.dp)) else minHeight)
     val row: @Composable BoxScope.() -> Unit = {
         Row(
             Modifier.align(Alignment.Center).fillMaxWidth()
@@ -150,7 +163,7 @@ internal fun PrestoSettingsRow(
                     Text(label, color = labelColour, style = style)
                     description?.let { Text(it, color = valueColour, style = MaterialTheme.typography.bodySmall) }
                 }
-                else if (maxWidth >= 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+                else if (!mobile && maxWidth >= 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
                     Row(
                         Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TvTokens.gutter),
                         verticalAlignment = Alignment.CenterVertically,
@@ -161,12 +174,18 @@ internal fun PrestoSettingsRow(
                 } else {
                     Column {
                         Text(label, color = labelColour, style = style)
-                        Text(value, Modifier.fillMaxWidth(), color = valueColour, textAlign = TextAlign.End, style = valueStyle)
+                        Text(value, Modifier.fillMaxWidth(), color = valueColour, textAlign = if (mobile) TextAlign.Start else TextAlign.End, style = valueStyle)
                     }
                 }
             }
             if (showChevron) TvIcon(R.drawable.ic_chevron_right, tint = if (enabled) LocalContentColor.current else colours.disabledText)
         }
+    }
+    if (mobile) {
+        MobileSurface(frame.trackTvFocus(focusId, enabled), onClick, enabled, TvTokens.rowShape, Role.Button,
+            container = colours.surface, foreground = if (enabled) colours.text else colours.disabledText,
+            outlined = highlighted, content = row)
+        return
     }
     if (!enabled) {
         Box(frame.background(colours.control, TvTokens.rowShape).semantics(mergeDescendants = true) {
@@ -177,7 +196,7 @@ internal fun PrestoSettingsRow(
     }
     Surface(
         onClick = onClick,
-        modifier = frame.trackTvFocus(focusId)
+        modifier = frame.mobileTap(onClick).trackTvFocus(focusId)
             .onFocusChanged { focused = it.isFocused }.semantics { role = Role.Button },
         shape = ClickableSurfaceDefaults.shape(shape = TvTokens.rowShape),
         colors = actionColours(),
@@ -218,10 +237,20 @@ internal fun PrestoChoice(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colours = LocalPrestoColours.current
+    if (LocalMobileCompatibility.current) {
+        MobileSurface(modifier.heightIn(min = maxOf(48.dp, minHeight.coerceAtMost(58.dp)))
+            .semantics { prestoChoiceSemantics(role, selected) }, onClick, enabled, shape, role, selected,
+            container = when {
+                selected -> selectedContainer ?: colours.accent.copy(alpha = .15f)
+                transparentWhenUnselected -> Color.Transparent
+                else -> colours.surface
+            }, foreground = if (enabled) colours.text else colours.disabledText, content = content)
+        return
+    }
     Surface(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.heightIn(min = minHeight).focusProperties { if (!enabled) canFocus = false }
+        modifier = modifier.heightIn(min = minHeight).mobileTap(onClick.takeIf { enabled }).focusProperties { if (!enabled) canFocus = false }
             .semantics { prestoChoiceSemantics(role, selected) },
         enabled = enabled,
         shape = SelectableSurfaceDefaults.shape(shape = shape),

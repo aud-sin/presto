@@ -68,6 +68,7 @@ internal val LocalTvPageFocus = staticCompositionLocalOf<TvPageFocus?> { null }
 
 @Composable
 internal fun Modifier.focusOnFirstPlacement(requester: FocusRequester): Modifier {
+    if (LocalMobileCompatibility.current) return this
     var pending by remember(requester) { mutableStateOf(true) }
     return onGloballyPositioned {
         if (pending) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -117,6 +120,7 @@ internal fun ProgrammeSelection(
     val type = host.programmeType
     val programmes = catalogue?.displayed(chinese).orEmpty().filter { type == null || it.type == type }
     val ids = programmes.map { it.id }
+    val mobile = LocalMobileCompatibility.current
     val focus = host.focus
     val grid = visit.grid(type)
     val work = host.selectingMaterial
@@ -129,7 +133,7 @@ internal fun ProgrammeSelection(
     if (listing != null || focus.previousId in headerTargets) {
         LaunchedEffect(visit, ids, host.selectionFocusRequest) {
             val target = focusOrder(focus.previousId, listOf(preferred) + ids + headerTargets).first()
-            restoreMaterialFocus(focus, target, ids.indexOf(target),
+            if (!mobile) restoreMaterialFocus(focus, target, ids.indexOf(target),
                 visible = {
                     val viewport = grid.layoutInfo
                     viewport.visibleItemsInfo.firstOrNull { it.key == target }?.let {
@@ -141,10 +145,11 @@ internal fun ProgrammeSelection(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val scale = (maxWidth / 844.dp).coerceIn(0.65f, 1.35f)
-        val columnGap = 19.dp * scale
+        val scale = if (mobile) 0.8f else (maxWidth / 844.dp).coerceIn(0.65f, 1.35f)
+        val columnGap = if (mobile) 10.dp else 19.dp * scale
         val bleed = 10.dp * scale
-        val posterWidth = (maxWidth - bleed * 2 - columnGap * 5) / 6
+        val columns = if (mobile) mobilePosterColumns((maxWidth - bleed * 2).value) else 6
+        val posterWidth = (maxWidth - bleed * 2 - columnGap * (columns - 1)) / columns
         val decodeWidth = artworkDisplayWidth(posterWidth, ArtworkRepresentation.POSTER)
         val requests = programmes.map { programme ->
             (listing?.posters?.get(programme.id) as? ArtworkMetadata.Usable)?.let { reference ->
@@ -158,7 +163,7 @@ internal fun ProgrammeSelection(
             Text(stringResource(R.string.playback_programme_selection), Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(14.dp * scale)) {
+                Row(Modifier.weight(1f).selectableGroup().then(if (mobile) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(14.dp * scale)) {
                     categories.forEach { category ->
                         val selected = category == currentCategory
                         ArtworkChoice(
@@ -182,7 +187,7 @@ internal fun ProgrammeSelection(
             if (listing != null && catalogue == null) PlaybackNote(stringResource(R.string.playback_catalogue_unavailable))
             MaterialSelectionFeedback(host, visit)
             LazyVerticalGrid(
-                columns = GridCells.Fixed(6), state = grid, modifier = Modifier.weight(1f),
+                columns = GridCells.Fixed(columns), state = grid, modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = bleed, vertical = 17.dp * scale),
                 horizontalArrangement = Arrangement.spacedBy(columnGap),
                 verticalArrangement = Arrangement.spacedBy(22.dp * scale),
@@ -196,34 +201,41 @@ internal fun ProgrammeSelection(
                     ArtworkChoice(
                         selected = locked,
                         onClick = { host.openTrailers(visit, programme) },
-                        modifier = Modifier.aspectRatio(2f / 3).trackTvFocus(programme.id).materialSelectionActivation(visit)
+                        modifier = (if (mobile) Modifier.fillMaxWidth() else Modifier.aspectRatio(2f / 3)).trackTvFocus(programme.id).materialSelectionActivation(visit)
                             .semantics { contentDescription = title },
                         shape = shape,
                         keepFocusBounds = true,
                     ) { focused ->
-                        Box(Modifier.fillMaxSize().artworkEdge(focused, shape).background(colours.surface, shape)) {
-                            if (result is ArtworkResult.Ready) {
-                                ArtworkImage(result, Modifier.fillMaxSize().clip(shape))
-                                if (chinese && title != programme.title) {
-                                    Text(title, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f))))
-                                        .padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 8.dp),
-                                        color = Color.White, textAlign = TextAlign.Center, maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                        val poster: @Composable () -> Unit = {
+                            Box((if (mobile) Modifier.fillMaxWidth().aspectRatio(2f / 3) else Modifier.fillMaxSize())
+                                .artworkEdge(focused, shape).background(colours.surface, shape)) {
+                                if (result is ArtworkResult.Ready) {
+                                    ArtworkImage(result, Modifier.fillMaxSize().clip(shape))
+                                    if (!mobile && chinese && title != programme.title) {
+                                        Text(title, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f))))
+                                            .padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 8.dp),
+                                            color = Color.White, textAlign = TextAlign.Center, maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                } else {
+                                    Text(title, Modifier.align(Alignment.Center).padding(8.dp),
+                                        textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 4, overflow = TextOverflow.Ellipsis)
                                 }
-                            } else {
-                                Text(title, Modifier.align(Alignment.Center).padding(8.dp),
-                                    textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 4, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (locked) {
-                                Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                                    Box(Modifier.background(colours.focus, TvTokens.pillShape)) {
-                                        PrestoSelectionMark(selected = true, focused = true, enabled = true)
+                                if (locked) {
+                                    Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                                        Box(Modifier.background(colours.focus, TvTokens.pillShape)) {
+                                            PrestoSelectionMark(selected = true, focused = true, enabled = true)
+                                        }
                                     }
                                 }
                             }
                         }
+                        if (mobile) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            poster()
+                            Text(title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        } else poster()
                     }
                 }
             }
@@ -242,6 +254,8 @@ internal fun TrailerSelection(
     chinese: Boolean,
     appleTv: OfficialAppleTv?,
 ) {
+    val mobile = LocalMobileCompatibility.current
+    val shellBack = LocalMobilePageBack.current
     val focus = visit.focus
     val programmeId = visit.programme.id
     val view = visit.catalogue
@@ -279,7 +293,7 @@ internal fun TrailerSelection(
             val previous = requestedFocus ?: if (entryRestored) focus.previousId else lastVisitFocus
             val target = trailerFocusTarget(view, locked, previous, work, watchEnabled,
                 keepBack = requestedFocus != null || !entryRestored || restoredWithChoices)
-            restoreTrailerFocus(focus, target, ids.indexOf(target),
+            if (!mobile) restoreTrailerFocus(focus, target, ids.indexOf(target),
                 visible = {
                     val viewport = list.layoutInfo
                     viewport.visibleItemsInfo.any {
@@ -299,8 +313,8 @@ internal fun TrailerSelection(
         val horizontalInset = (screenWidth * 0.06f).coerceIn(16.dp, 72.dp)
         val verticalInset = (screenHeight * 0.052f).coerceIn(12.dp, 44.dp)
         val scale = (screenWidth / 960.dp).coerceIn(0.65f, 1.35f)
-        val cardWidth = (screenWidth * 0.252f).coerceIn(110.dp, 350.dp)
-        val thumbWidth = artworkDisplayWidth(cardWidth, ArtworkRepresentation.THUMBNAIL)
+        val cardWidth = if (mobile) (screenWidth * 0.55f).coerceIn(130.dp, 240.dp) else (screenWidth * 0.252f).coerceIn(110.dp, 350.dp)
+        val thumbWidth = artworkDisplayWidth(if (mobile && screenWidth < screenHeight) screenWidth - horizontalInset * 2 else cardWidth, ArtworkRepresentation.THUMBNAIL)
         val candidates = view?.backgroundCandidates().orEmpty()
         val thumbnails = candidates.associate { it.identity.previewId to it.request(ArtworkRepresentation.THUMBNAIL, thumbWidth) }
         val chosen = visit.background?.current?.takeIf { it in candidates }
@@ -324,11 +338,11 @@ internal fun TrailerSelection(
         TrailerArtwork(heroResult, Modifier.fillMaxWidth().fillMaxHeight(0.57f))
 
         Column(Modifier.fillMaxSize().padding(bottom = verticalInset)) {
-            val identityTop = maxOf(verticalInset, 63.dp * scale)
+            val identityTop = if (mobile) 8.dp else maxOf(verticalInset, 63.dp * scale)
             Row(Modifier.fillMaxWidth().padding(start = horizontalInset, end = horizontalInset, top = identityTop)
-                .heightIn(min = (screenHeight * (235f / 540f) - identityTop).coerceAtLeast(0.dp)),
+                .heightIn(min = if (mobile) 0.dp else (screenHeight * (235f / 540f) - identityTop).coerceAtLeast(0.dp)),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f, fill = false).widthIn(max = screenWidth * 0.62f).padding(end = TvTokens.gutter),
+                Column(Modifier.weight(1f, fill = false).then(if (shellBack) Modifier else Modifier.widthIn(max = screenWidth * 0.62f).padding(end = TvTokens.gutter)),
                     verticalArrangement = Arrangement.spacedBy(8.dp * scale)) {
                     val headline = MaterialTheme.typography.displayLarge
                     Text(visit.programme.displayTitle(chinese), Modifier.semantics { heading() },
@@ -336,7 +350,7 @@ internal fun TrailerSelection(
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     PrestoButton(onClick = { if (appleTv != null) host.watchOnAppleTv(visit, appleTv) },
                         modifier = Modifier.focusRequester(watchRequester)
-                            .focusProperties { right = backRequester }
+                            .focusProperties { if (!shellBack) right = backRequester }
                             .trackTvFocus(PlaybackSetupControl.WATCH_ON_APPLE_TV, watchEnabled, afterPlacement = true)
                             .materialSelectionActivation(visit)
                             .onPreviewKeyEvent { event ->
@@ -355,31 +369,33 @@ internal fun TrailerSelection(
                         ExternalArrow()
                     }
                 }
-                val backEnabled = visit.localReadComplete &&
-                    (entryRestored || selectable.isEmpty() || lastVisitFocus == PlaybackSetupControl.DONE)
-                PrestoButton(onClick = { host.backFromTrailers(visit) },
-                    modifier = Modifier.focusRequester(backRequester)
-                        .focusProperties {
-                            if (watchEnabled) {
-                                left = watchRequester
-                                down = watchRequester
-                            }
-                        }
-                        .onPreviewKeyEvent { event ->
-                            val key = event.nativeKeyEvent
-                            if (watchEnabled || work || key.keyCode != KeyEvent.KEYCODE_DPAD_DOWN || selectable.isEmpty()) false
-                            else {
-                                if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 && request == null) {
-                                    visit.requestFocus(visit.lastPreviewFocus?.takeIf { it in selectable }
-                                        ?: trailerInitialFocus(view, locked, watchEnabled))
+                if (!shellBack) {
+                    val backEnabled = visit.localReadComplete &&
+                        (mobile || entryRestored || selectable.isEmpty() || lastVisitFocus == PlaybackSetupControl.DONE)
+                    PrestoButton(onClick = { host.backFromTrailers(visit) },
+                        modifier = Modifier.focusRequester(backRequester)
+                            .focusProperties {
+                                if (watchEnabled) {
+                                    left = watchRequester
+                                    down = watchRequester
                                 }
-                                true
                             }
-                        }
-                        .trackTvFocus(PlaybackSetupControl.DONE, backEnabled, afterPlacement = true)
-                        .materialSelectionActivation(visit),
-                    enabled = backEnabled, minHeight = TvTokens.denseRowHeight) {
-                    Text(stringResource(R.string.playback_selection_back))
+                            .onPreviewKeyEvent { event ->
+                                val key = event.nativeKeyEvent
+                                if (watchEnabled || work || key.keyCode != KeyEvent.KEYCODE_DPAD_DOWN || selectable.isEmpty()) false
+                                else {
+                                    if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 && request == null) {
+                                        visit.requestFocus(visit.lastPreviewFocus?.takeIf { it in selectable }
+                                            ?: trailerInitialFocus(view, locked, watchEnabled))
+                                    }
+                                    true
+                                }
+                            }
+                            .trackTvFocus(PlaybackSetupControl.DONE, backEnabled, afterPlacement = true)
+                            .materialSelectionActivation(visit),
+                        enabled = backEnabled, minHeight = TvTokens.denseRowHeight) {
+                        Text(stringResource(R.string.playback_selection_back))
+                    }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = horizontalInset)) {
@@ -399,30 +415,35 @@ internal fun TrailerSelection(
                     selectable.isEmpty() -> PlaybackNote(stringResource(R.string.playback_no_selectable_previews))
                 }
             }
-            LazyRow(
-                state = list, modifier = Modifier.fillMaxWidth().weight(1f).selectableGroup(),
-                contentPadding = PaddingValues(start = horizontalInset, end = horizontalInset,
-                    top = 14.dp * scale, bottom = 5.dp * scale),
-                horizontalArrangement = Arrangement.spacedBy(20.dp * scale),
-            ) {
+            val trailerItems: LazyListScope.() -> Unit = {
                 items(previews, key = { it.metadata.id }) { preview ->
                     val identity = SetupMaterialIdentity(programmeId, preview.metadata.id)
                     val navigation = Modifier.focusProperties {
                         if (trailerRailBoundary(identity, selectable, FocusDirection.Left)) left = FocusRequester.Cancel
                         if (trailerRailBoundary(identity, selectable, FocusDirection.Right)) right = FocusRequester.Cancel
-                        if (!work) up = if (watchEnabled) watchRequester else backRequester
+                        if (!work) up = if (watchEnabled) watchRequester else if (shellBack) FocusRequester.Default else backRequester
                     }.onFocusChanged {
                         if (it.isFocused) {
                             visit.lastPreviewFocus = identity
                             host.context.prioritisePreview(identity)
                         }
                     }
-                    PreviewCard(preview, identity, identity == locked, chinese, visit, navigation.width(cardWidth),
+                    PreviewCard(preview, identity, identity == locked, chinese, visit, if (mobile && screenWidth < screenHeight) navigation.fillMaxWidth() else navigation.width(cardWidth),
                         host.artwork.result(thumbnails[preview.metadata.id]), radius = 10.dp * scale) {
                         host.confirmPreview(visit, preview.metadata.id)
                     }
                 }
             }
+            if (mobile && screenWidth < screenHeight) {
+                LazyColumn(state = list, modifier = Modifier.fillMaxWidth().weight(1f).selectableGroup(),
+                    contentPadding = PaddingValues(horizontal = horizontalInset, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp), content = trailerItems)
+            } else LazyRow(
+                state = list, modifier = Modifier.fillMaxWidth().weight(1f).selectableGroup(),
+                contentPadding = PaddingValues(start = horizontalInset, end = horizontalInset,
+                    top = 14.dp * scale, bottom = 5.dp * scale),
+                horizontalArrangement = Arrangement.spacedBy(20.dp * scale), content = trailerItems,
+            )
         }
     }
     if (failure != null) AppleTvFailureDialogue(failure) { host.dismissAppleTvFailure(visit) }

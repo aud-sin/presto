@@ -15,7 +15,8 @@ internal fun drawerExit(
     confirmed: Destination?,
     current: Destination,
     controlsLocked: Boolean,
+    allowCollapsedSelection: Boolean = false,
 ): Destination? {
-    if (!isOpen) return null
+    if (!isOpen && !(allowCollapsedSelection && confirmed != null)) return null
     return if (controlsLocked) current else confirmed ?: current
 }

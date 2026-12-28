@@ -1,6 +1,10 @@
 package io.github.aud_sin.presto.tv.playback
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import io.github.aud_sin.presto.tv.ui.LocalMobileCompatibility
+import io.github.aud_sin.presto.tv.ui.mobileTap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,10 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import io.github.aud_sin.presto.tv.R
 import io.github.aud_sin.presto.tv.cdn.CdnProvider
@@ -86,7 +93,10 @@ internal fun PlaybackDiagnostics(
     focused: Boolean,
     eventsVisit: PlaybackEventsVisit,
     modifier: Modifier = Modifier,
+    onTab: ((PlaybackPage) -> Unit)? = null,
+    showTabs: Boolean = true,
 ) {
+    val mobile = LocalMobileCompatibility.current
     val unknown = stringResource(R.string.player_unknown)
     val media = playbackMediaDisplay(playback)
     val video = media.videoInput
@@ -160,23 +170,25 @@ internal fun PlaybackDiagnostics(
         PlaybackPage.EVENTS -> emptyList()
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(units.dp(18f))) {
-        val margin = units.dp(40f)
-        Row(Modifier.fillMaxWidth().padding(horizontal = margin).offset(x = units.dp(-9f)),
+        val margin = if (mobile) 12.dp else units.dp(40f)
+        if (showTabs) Row(Modifier.fillMaxWidth().padding(horizontal = margin).then(if (mobile) Modifier.horizontalScroll(rememberScrollState()) else Modifier.offset(x = units.dp(-9f))),
             horizontalArrangement = Arrangement.spacedBy(units.dp(10f)),
             verticalAlignment = Alignment.CenterVertically) {
             for (tab in PlaybackPage.entries) key(tab) {
                 val selected = page == tab
                 val tabFocus = selected && eventsVisit.card == null
-                val bright = tabFocus && focused
+                val bright = !mobile && tabFocus && focused
                 val surface = when {
+                    mobile && selected -> DarkColours.accent.copy(alpha = .25f)
                     bright -> Color(0xFFE5E5E5)
                     selected -> DarkColours.text.copy(alpha = .20f)
                     else -> Color.Transparent
                 }
-                Box((if (tabFocus) focus else Modifier)
-                    .semantics { this.selected = selected }
+                Box((if (tabFocus && !mobile) focus else Modifier)
+                    .mobileTap(onTab?.let { { it(tab) } })
+                    .semantics { this.selected = selected; if (mobile) role = Role.Tab }
                     .graphicsLayer { scaleX = if (bright) 1.15f else 1f; scaleY = scaleX }
-                    .heightIn(min = units.dp(34f))
+                    .heightIn(min = if (mobile) 48.dp else units.dp(34f))
                     .background(surface, RoundedCornerShape(units.dp(7.5f)))
                     .padding(horizontal = units.dp(12f)), contentAlignment = Alignment.Center) {
                     Text(stringResource(tab.label), color = if (bright) DarkColours.onFocus else DarkColours.text,
@@ -187,6 +199,17 @@ internal fun PlaybackDiagnostics(
         if (page == PlaybackPage.EVENTS) {
             val events by remember(playback) { derivedStateOf(structuralEqualityPolicy()) { playback.value.events } }
             PlaybackEventCards(units, events, eventsVisit, focus, focused)
+        } else if (mobile) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = margin), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (card in cards) {
+                    Column(Modifier.fillMaxWidth().background(DarkColours.surface.copy(alpha = .92f), RoundedCornerShape(12.dp))
+                        .padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(stringResource(card.label), color = DarkColours.secondaryText, style = units.type(16f, 20f))
+                        Text(card.value, color = DarkColours.text, style = units.type(23f, 28f, FontWeight.Medium))
+                        card.detail?.let { Text(it, color = DarkColours.secondaryText, style = units.type(16f, 20f)) }
+                    }
+                }
+            }
         } else Row(Modifier.fillMaxWidth().padding(horizontal = margin),
             horizontalArrangement = Arrangement.spacedBy(units.dp(20f))) {
             for (card in cards) {

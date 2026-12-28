@@ -8,6 +8,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -111,6 +113,14 @@ internal fun ArtworkChoice(
     content: @Composable BoxScope.(Boolean) -> Unit,
 ) {
     val colours = LocalPrestoColours.current
+    if (LocalMobileCompatibility.current) {
+        MobileSurface(modifier.then(if (category) Modifier.heightIn(min = 48.dp) else Modifier),
+            onClick, enabled, shape, role, selected,
+            container = if (category && selected) colours.accent.copy(alpha = .15f)
+                else if (category) colours.surface else Color.Transparent,
+            foreground = colours.text) { content(false) }
+        return
+    }
     var focused by remember { mutableStateOf(false) }
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
@@ -137,7 +147,7 @@ internal fun ArtworkChoice(
     Surface(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.onFocusChanged { focused = it.isFocused }
+        modifier = modifier.mobileTap(onClick.takeIf { enabled }).onFocusChanged { focused = it.isFocused }
             .focusProperties { if (!enabled) canFocus = false }
             .semantics {
                 this.role = role

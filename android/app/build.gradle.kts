@@ -145,8 +145,8 @@ android {
         applicationId = "io.github.aud_sin.presto.tv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 7
+        versionName = "0.2.5"
         buildConfigField("boolean", "PLAYBACK_ARTWORK", "false")
         buildConfigField("boolean", "GEO_IP_QUALIFICATION", "false")
     }

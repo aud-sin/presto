@@ -256,16 +256,19 @@ internal fun DevelopmentEntry(
     back: () -> Unit,
     onBusy: (Boolean) -> Unit,
 ) {
+    val shellBack = LocalMobilePageBack.current
     val exitFocus = remember { FocusRequester() }
     var waiting by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().onGloballyPositioned {
-        if (waiting) {
+        if (!shellBack && waiting) {
             waiting = false
             exitFocus.requestFocus()
         }
     }, verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
-        BenchmarkAction(stringResource(R.string.bench_back), back, Modifier.focusRequester(exitFocus), enabled = !busy)
+        if (!shellBack) {
+            BenchmarkAction(stringResource(R.string.bench_back), back, Modifier.focusRequester(exitFocus), enabled = !busy)
+        }
         content {
             busy = it
             onBusy(it)

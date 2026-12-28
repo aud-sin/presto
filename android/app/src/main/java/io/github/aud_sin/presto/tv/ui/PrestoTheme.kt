@@ -1,6 +1,8 @@
 package io.github.aud_sin.presto.tv.ui
 
 import android.content.res.Configuration
+import androidx.activity.compose.LocalActivity
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -134,6 +136,13 @@ internal object TvTokens {
         fontFeatureSettings = "tnum",
     )
 
+    internal fun mobileTypography() = Typography(
+        displayLarge = type(34, 40, FontWeight.Medium), headlineLarge = type(28, 34, FontWeight.SemiBold),
+        headlineMedium = type(24, 30, FontWeight.Medium), titleLarge = type(20, 26, FontWeight.Medium),
+        titleMedium = type(16, 22, FontWeight.Medium), bodyLarge = type(16, 22), bodyMedium = type(14, 20),
+        bodySmall = type(13, 18), labelLarge = type(15, 20, FontWeight.Medium), labelMedium = type(12, 16, FontWeight.Medium),
+    )
+
     val typography = Typography(
         displayLarge = type(48, 56, FontWeight.Medium),
         headlineLarge = type(38, 46, FontWeight.Medium),
@@ -148,6 +157,8 @@ internal object TvTokens {
     )
 }
 
+private val MobileTypography = TvTokens.mobileTypography()
+
 internal val LocalPrestoColours = staticCompositionLocalOf { DarkColours }
 
 @Composable
@@ -157,6 +168,14 @@ internal fun PrestoTheme(preferences: UiPreferences, controlsLocked: Boolean, co
     SideEffect { if (!controlsLocked) appliedSystemDark = systemDark }
     val dark = preferences.appearance.isDark(if (controlsLocked) appliedSystemDark else systemDark)
     val colours = if (dark) DarkColours else LightColours
+    val window = LocalActivity.current?.window
+    if (LocalMobileCompatibility.current && window != null) {
+        SideEffect {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        }
+    }
     val scheme = remember(dark) {
         val base = if (dark) darkColorScheme() else lightColorScheme()
         base.copy(
@@ -179,6 +198,6 @@ internal fun PrestoTheme(preferences: UiPreferences, controlsLocked: Boolean, co
         LocalPrestoColours provides colours,
         LocalContentColor provides colours.text,
     ) {
-        MaterialTheme(colorScheme = scheme, typography = TvTokens.typography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = if (LocalMobileCompatibility.current) MobileTypography else TvTokens.typography, content = content)
     }
 }

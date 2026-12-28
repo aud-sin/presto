@@ -53,6 +53,7 @@ internal fun ColumnScope.PrivacyPolicyScreen(back: () -> Unit) {
     val directory = remember { List(policy.chapters.size) { FocusRequester() } }
     val entryFocus = Modifier.focusOnFirstPlacement(directory.first())
     val bodyFocus = remember { FocusRequester() }
+    val shellBack = LocalMobilePageBack.current
     val backFocus = remember { FocusRequester() }
     val directoryScroll = remember { ScrollState(0) }
     val bodyScroll = remember { ScrollState(0) }
@@ -77,7 +78,7 @@ internal fun ColumnScope.PrivacyPolicyScreen(back: () -> Unit) {
                         .focusProperties {
                             left = FocusRequester.Cancel
                             up = directory.getOrNull(index - 1) ?: FocusRequester.Cancel
-                            down = directory.getOrNull(index + 1) ?: backFocus
+                            down = directory.getOrNull(index + 1) ?: if (shellBack) FocusRequester.Default else backFocus
                             right = bodyFocus
                         }
                         .onFocusChanged { if (it.isFocused) lastDirectoryItem = index },
@@ -96,7 +97,7 @@ internal fun ColumnScope.PrivacyPolicyScreen(back: () -> Unit) {
                 left = directory[lastDirectoryItem]
                 right = FocusRequester.Cancel
                 up = FocusRequester.Cancel
-                down = backFocus
+                down = if (shellBack) FocusRequester.Default else backFocus
             }
             .tvResultScrolling(bodyScroll, focusWhenContentFits = true).padding(TvTokens.gutter),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -122,12 +123,14 @@ internal fun ColumnScope.PrivacyPolicyScreen(back: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TvTokens.gutter)) {
         Text(stringResource(R.string.settings_policy_section, chapter + 1, policy.chapters.size), Modifier.weight(1f))
-        BenchmarkAction(stringResource(R.string.bench_back), back,
-            Modifier.focusRequester(backFocus).focusProperties {
-                up = bodyFocus
-                left = directory[lastDirectoryItem]
-                down = FocusRequester.Cancel
-            }, focusId = R.string.bench_back)
+        if (!shellBack) {
+            BenchmarkAction(stringResource(R.string.bench_back), back,
+                Modifier.focusRequester(backFocus).focusProperties {
+                    up = bodyFocus
+                    left = directory[lastDirectoryItem]
+                    down = FocusRequester.Cancel
+                }, focusId = R.string.bench_back)
+        }
     }
 }
 

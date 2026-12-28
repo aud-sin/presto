@@ -125,15 +125,21 @@ private fun ReportIdentity(report: PlaybackReport) {
 private fun ReportMetrics(report: PlaybackReport) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val surface = LocalPrestoColours.current.surface
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(minOf(TvTokens.gutter, maxWidth * .025f))) {
-            for (field in playbackReportSummaryFields) {
-                val cell = factCell(field, report.facts.getValue(field))
-                Column(Modifier.weight(1f).fillMaxHeight().background(surface, TvTokens.cardShape)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ReportCaption(cell.label)
-                    Text(cell.value, style = if (cell.value.length > 9) MaterialTheme.typography.titleMedium
-                        else MaterialTheme.typography.headlineMedium)
+        val gap = minOf(TvTokens.gutter, maxWidth * .025f)
+        val groups = if (LocalMobileCompatibility.current) playbackReportSummaryFields.chunked(2)
+            else listOf(playbackReportSummaryFields)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (group in groups) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (field in group) {
+                        val cell = factCell(field, report.facts.getValue(field))
+                        Column(Modifier.weight(1f).fillMaxHeight().background(surface, TvTokens.cardShape)
+                            .padding(horizontal = 12.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ReportCaption(cell.label)
+                            Text(cell.value, style = if (cell.value.length > 9) MaterialTheme.typography.titleMedium
+                                else MaterialTheme.typography.headlineMedium)
+                        }
+                    }
                 }
             }
         }

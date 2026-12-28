@@ -9,6 +9,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UiFoundationTest {
+    @Test fun phonePosterWallAdaptsToAvailableWidth() {
+        assertEquals(2, mobilePosterColumns(280f))
+        assertEquals(3, mobilePosterColumns(312f))
+        assertEquals(3, mobilePosterColumns(320f))
+        assertEquals(3, mobilePosterColumns(370f))
+        assertEquals(5, mobilePosterColumns(620f))
+        assertEquals(8, mobilePosterColumns(1200f))
+    }
+
+    @Test fun mobileCanSelectFromCollapsedRailWhileRespectingMeasurementLock() {
+        val current = Destination.BENCHMARK
+        val target = Destination.SETTINGS
+        assertEquals(target, drawerExit(false, target, current, false, allowCollapsedSelection = true))
+        assertEquals(current, drawerExit(false, target, current, true, allowCollapsedSelection = true))
+        assertNull(drawerExit(false, null, current, false, allowCollapsedSelection = true))
+        assertNull(drawerExit(false, target, current, false))
+    }
+
     @Test
     fun missingOrUnknownPreferencesUseSimplifiedChineseAndDark() {
         val settings = mutableMapOf<String, String>()

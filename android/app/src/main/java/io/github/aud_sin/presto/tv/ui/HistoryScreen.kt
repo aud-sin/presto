@@ -127,7 +127,9 @@ internal fun HistoryScreen(
         if (playbackReport.returnToSource != null) browsing.select(HistoryCategory.PLAYBACK)
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (navigation.page == null) HistoryCategories(browsing)
+        if (navigation.page == null && (!LocalMobileCompatibility.current || browsing.mobileDetailId == null)) {
+            HistoryCategories(browsing)
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (browsing.category) {
                 HistoryCategory.BENCHMARK -> BenchmarkHistoryScreen(catalogues, navigation, browsing.benchmark, toBenchmark, onReplay)
@@ -145,6 +147,21 @@ internal class HistoryBrowsePane {
     val list = LazyListState()
     var selectedId by mutableStateOf<String?>(null)
     var enterList by mutableStateOf(false)
+    var mobileDetailId by mutableStateOf<String?>(null)
+        private set
+
+    fun selectRecord(id: String, mobile: Boolean) {
+        selectedId = id
+        if (mobile) mobileDetailId = id
+    }
+
+    fun closeMobileDetail() {
+        mobileDetailId = null
+    }
+
+    fun retainMobileDetail(available: Collection<String>) {
+        if (mobileDetailId !in available) closeMobileDetail()
+    }
 }
 
 internal class HistoryBrowsing {
@@ -152,11 +169,17 @@ internal class HistoryBrowsing {
         private set
     val benchmark = HistoryBrowsePane()
     val playback = HistoryBrowsePane()
+    val mobileDetailId get() = when (category) {
+        HistoryCategory.BENCHMARK -> benchmark.mobileDetailId
+        HistoryCategory.PLAYBACK -> playback.mobileDetailId
+    }
 
     fun select(next: HistoryCategory) {
         if (next == category) return
         benchmark.enterList = false
         playback.enterList = false
+        benchmark.closeMobileDetail()
+        playback.closeMobileDetail()
         category = next
     }
 
@@ -172,9 +195,8 @@ internal class HistoryBrowsing {
 private fun HistoryCategories(browsing: HistoryBrowsing) {
     val benchmark = remember { FocusRequester() }
     val playback = remember { FocusRequester() }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
-        PageTitle(R.string.nav_history, Modifier.weight(1f))
+    val mobile = LocalMobileCompatibility.current
+    val categories: @Composable () -> Unit = {
         Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
             for (category in HistoryCategory.entries) {
                 val first = category == HistoryCategory.BENCHMARK
@@ -203,6 +225,14 @@ private fun HistoryCategories(browsing: HistoryBrowsing) {
             }
         }
     }
+    if (mobile) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PageTitle(R.string.nav_history)
+        categories()
+    } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
+        PageTitle(R.string.nav_history, Modifier.weight(1f))
+        categories()
+    }
 }
 
 @Composable
@@ -213,6 +243,7 @@ private fun BenchmarkHistoryScreen(
     toBenchmark: () -> Unit,
     onReplay: (HistoryReplay.Ready) -> Int?,
 ) {
+    val mobile = LocalMobileCompatibility.current
     val context = LocalContext.current
     val resources = LocalResources.current
     val store = remember(context) { BenchmarkReportStore(context.filesDir) }
@@ -237,13 +268,16 @@ private fun BenchmarkHistoryScreen(
     val result = remember(saved, catalogues) { saved?.let { ResultPresentation(it, catalogues) } }
     val replay = remember(selected, catalogues) { selected?.replay(catalogues) }
     val page = navigation.page
+    val mobileDetail = mobile && browsing.mobileDetailId != null
+    BackHandler(enabled = mobileDetail && page == null) { browsing.closeMobileDetail() }
 
     fun back() {
         navigation.back()
-        if (navigation.page == null) focusTarget = HistoryAction.VIEW
+        if (!mobile && navigation.page == null) focusTarget = HistoryAction.VIEW
     }
 
     fun restoreAction(action: HistoryAction) {
+        if (mobile) return
         if (page == null) focusTarget = action
         else scope.launch {
             withFrameNanos { }
@@ -264,9 +298,11 @@ private fun BenchmarkHistoryScreen(
             val loaded = withContext(Dispatchers.IO) { store.history() }
             selectedId = historySelection(selectedId, emptyList(), loaded)
             records = loaded
+            browsing.retainMobileDetail(loaded.map { it.id })
         } catch (_: IOException) {
             readFailed = true
             records = emptyList()
+            browsing.closeMobileDetail()
         }
         hasHistoryData = records.orEmpty().isNotEmpty() || withContext(Dispatchers.IO) { store.hasHistoryData() }
         focusTarget = listFocus?.previousId ?: selectedId ?: HistoryAction.BENCHMARK
@@ -281,6 +317,10 @@ private fun BenchmarkHistoryScreen(
         }
         LaunchedEffect(focusTarget, entries) {
             val target = focusTarget ?: return@LaunchedEffect
+            if (mobile) {
+                focusTarget = null
+                return@LaunchedEffect
+            }
             val index = (target as? String)?.let(indices::get)
             if (index != null) {
                 if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
@@ -300,8 +340,8 @@ private fun BenchmarkHistoryScreen(
             HistoryLayout(
                 records = records, readFailed = readFailed, groups = groups, listState = listState, selected = selected,
                 result = result, replay = replay, message = message, removing = removing || documents.exporting,
-                hasHistoryData = hasHistoryData,
-                select = { selectedId = it.id; message = null },
+                hasHistoryData = hasHistoryData, mobileDetail = mobileDetail,
+                select = { browsing.selectRecord(it.id, mobile); message = null },
                 focusRecord = { focusTarget = selected?.id ?: entries.firstOrNull()?.id ?: HistoryAction.BENCHMARK },
                 toBenchmark = toBenchmark,
                 view = {
@@ -376,6 +416,7 @@ private fun BenchmarkHistoryScreen(
                         }
                         selectedId = historySelection(selectedId, entries, remaining)
                         records = remaining
+                        browsing.retainMobileDetail(remaining.map { it.id })
                         hasHistoryData = hasData
                         readFailed = false
                         message = if (deleted) null else resources.getString(R.string.history_delete_failed)
@@ -431,6 +472,7 @@ private fun HistoryLayout(
     message: String?,
     removing: Boolean,
     hasHistoryData: Boolean,
+    mobileDetail: Boolean,
     select: (HistoryRecord) -> Unit,
     focusRecord: () -> Unit,
     toBenchmark: () -> Unit,
@@ -462,47 +504,62 @@ private fun HistoryLayout(
         }
         return
     }
+    val mobile = LocalMobileCompatibility.current
     val action = remember { FocusRequester() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 650.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         val list: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                HistoryList(groups, listState, selected?.id, select, action.takeIf { wide && !removing }, Modifier.weight(1f))
+                if (mobile) message?.let { BenchmarkNote(it, warning = true) }
+                HistoryList(groups, listState, selected?.id, select, action.takeIf { wide && !removing }, Modifier.weight(1f),
+                    enabled = !removing)
                 HistoryButton(R.string.history_clear, HistoryAction.CLEAR, clear, enabled = !removing, height = 36)
             }
         }
         val summary: @Composable (Modifier) -> Unit = { modifier ->
             selected?.let {
                 key(it.id) {
-                    val scroll = rememberScrollState()
-                    BoxWithConstraints(modifier.padding(horizontal = 8.dp)) {
-                        val actionsLimit = maxHeight * 0.62f
-                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column(Modifier.weight(1f).fillMaxWidth()
-                                .trackTvFocus(HistoryAction.SUMMARY)
-                                .tvResultScrolling(scroll, focusWhenContentFits = false).padding(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                HistorySummary(it, result, replay, message)
-                            }
-                            Column(Modifier.fillMaxWidth().heightIn(max = actionsLimit).verticalScroll(rememberScrollState()),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (result != null) {
-                                    HistoryButton(R.string.history_view, HistoryAction.VIEW, view, Modifier.focusRequester(action),
-                                        enabled = !removing)
-                                    HistoryButton(R.string.history_rerun, HistoryAction.REPLAY, rerun,
-                                        enabled = replay is HistoryReplay.Ready && !removing)
-                                    HistoryButton(R.string.bench_export_report, HistoryAction.EXPORT, export, enabled = !removing, height = 36)
+                    val actions: @Composable () -> Unit = {
+                        if (result != null) {
+                            HistoryButton(R.string.history_view, HistoryAction.VIEW, view, Modifier.focusRequester(action),
+                                enabled = !removing)
+                            HistoryButton(R.string.history_rerun, HistoryAction.REPLAY, rerun,
+                                enabled = replay is HistoryReplay.Ready && !removing)
+                            HistoryButton(R.string.bench_export_report, HistoryAction.EXPORT, export, enabled = !removing, height = 36)
+                        }
+                        HistoryButton(R.string.history_delete, HistoryAction.DELETE, delete,
+                            if (result == null) Modifier.focusRequester(action) else Modifier,
+                            enabled = !removing, height = 36)
+                    }
+                    if (mobile) {
+                        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            HistorySummary(it, result, replay, message)
+                            actions()
+                        }
+                    } else {
+                        val scroll = rememberScrollState()
+                        BoxWithConstraints(modifier.padding(horizontal = 8.dp)) {
+                            val actionsLimit = maxHeight * 0.62f
+                            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f).fillMaxWidth()
+                                    .trackTvFocus(HistoryAction.SUMMARY)
+                                    .tvResultScrolling(scroll, focusWhenContentFits = false).padding(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    HistorySummary(it, result, replay, message)
                                 }
-                                HistoryButton(R.string.history_delete, HistoryAction.DELETE, delete,
-                                    if (result == null) Modifier.focusRequester(action) else Modifier,
-                                    enabled = !removing, height = 36)
+                                Column(Modifier.fillMaxWidth().heightIn(max = actionsLimit).verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
                             }
                         }
                     }
                 }
             }
         }
-        if (wide) {
+        if (mobile) {
+            if (mobileDetail && selected != null) summary(Modifier.fillMaxSize())
+            else list(Modifier.fillMaxSize())
+        } else if (wide) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(30.dp)) {
                 list(Modifier.weight(0.83f))
                 summary(Modifier.weight(1f).onPreviewKeyEvent { event ->
@@ -528,7 +585,9 @@ private fun HistoryList(
     select: (HistoryRecord) -> Unit,
     right: FocusRequester?,
     modifier: Modifier,
+    enabled: Boolean,
 ) {
+    val mobile = LocalMobileCompatibility.current
     val locale = LocalResources.current.configuration.locales[0]
     val zone = ZoneId.systemDefault()
     val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
@@ -552,9 +611,10 @@ private fun HistoryList(
                     val timestamp = record.localTimestamp(zone)
                     val label = timestamp?.let(timeFormat::format) ?: stringResource(record.problem?.label() ?: R.string.bench_unknown)
                     val direction = if (right == null) Modifier else Modifier.focusProperties { this.right = right }
-                    PrestoOption(label, record.id == selected, { select(record) },
-                        description = if (record.result == null) record.id else historyRecordCaption(record),
-                        modifier = direction.trackTvFocus(record.id), minHeight = 58.dp, showSelectionIndicator = false)
+                    val caption = if (record.result == null) record.id else historyRecordCaption(record)
+                    if (mobile) PrestoSettingsRow(label, null, record.id, description = caption, enabled = enabled) { select(record) }
+                    else PrestoOption(label, record.id == selected, { select(record) },
+                        description = caption, modifier = direction.trackTvFocus(record.id), minHeight = 58.dp, showSelectionIndicator = false)
                 }
             }
         }

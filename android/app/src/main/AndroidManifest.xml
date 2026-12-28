@@ -6,7 +6,7 @@
     <!-- Presto keeps the screen on through the visible host window. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
 
-    <uses-feature android:name="android.software.leanback" android:required="true" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <queries>
@@ -19,7 +19,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:banner="@drawable/tv_banner"
-        android:icon="@drawable/tv_icon"
+        android:icon="@drawable/launcher_icon"
         android:label="Presto"
         android:theme="@style/Theme.Presto"
         android:usesCleartextTraffic="false">
@@ -30,11 +30,15 @@
             android:grantUriPermissions="true" />
         <activity
             android:name=".MainActivity"
-            android:configChanges="uiMode"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>

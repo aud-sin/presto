@@ -44,11 +44,12 @@ internal fun GeoIpConsentDialogue(dismiss: () -> Unit, decline: () -> Unit, agre
     }
 
     Dialog(onDismissRequest = dismiss) {
+        val mobile = LocalMobileCompatibility.current
         val focus = remember { FocusRequester() }
         var waiting by remember { mutableStateOf(true) }
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth()
             .background(LocalPrestoColours.current.surface, TvTokens.dialogueShape).padding(TvTokens.gutter)
-            .onGloballyPositioned { if (waiting) waiting = !focus.requestFocus() },
+            .onGloballyPositioned { if (!mobile && waiting) waiting = !focus.requestFocus() },
             verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
             BenchmarkHeading(stringResource(R.string.settings_geoip_title))
             Column(Modifier.weight(1f, fill = false).fillMaxWidth()

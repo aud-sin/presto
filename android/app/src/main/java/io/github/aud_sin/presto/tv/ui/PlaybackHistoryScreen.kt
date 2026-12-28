@@ -1,5 +1,6 @@
 package io.github.aud_sin.presto.tv.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -95,6 +97,9 @@ internal fun playbackReportReturnTarget(source: String, records: List<PlaybackHi
 
 @Composable
 internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: HistoryBrowsePane, navigation: PlaybackReportNavigation) {
+    val mobile = LocalMobileCompatibility.current
+    val mobileDetail = mobile && browsing.mobileDetailId != null
+    BackHandler(enabled = mobileDetail) { browsing.closeMobileDetail() }
     val pageFocus = LocalTvPageFocus.current
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
@@ -127,10 +132,13 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
         if (source != null) {
             val (selection, focus) = playbackReportReturnTarget(source, loaded.orEmpty())
             browsing.selectedId = selection
+            if (mobile && selection == source) browsing.selectRecord(source, mobile = true)
+            else browsing.closeMobileDetail()
             focusTarget = focus
         } else if (loaded != null) {
             browsing.selectedId = playbackHistorySelection(browsing.selectedId, emptyList(), loaded)
         }
+        browsing.retainMobileDetail(loaded.orEmpty().map { it.id })
     }
     LaunchedEffect(browsing.enterList, records) {
         if (browsing.enterList && records != null) {
@@ -141,6 +149,10 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
     }
     LaunchedEffect(focusTarget, entries) {
         val target = focusTarget ?: return@LaunchedEffect
+        if (mobile) {
+            focusTarget = null
+            return@LaunchedEffect
+        }
         if (target == PlaybackHistoryAction.VIEW_REPORT && selected?.report != null && pageFocus != null) {
             pageFocus.restorePlacedControl(target)
             focusTarget = null
@@ -171,6 +183,7 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
         val wide = maxWidth >= 650.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         val list: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (mobile) message?.let { BenchmarkNote(stringResource(it), warning = true) }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth().selectableGroup(), state = browsing.list,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,12 +196,16 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
                                 val timestamp = record.timestamp(zone)?.let(time::format) ?: stringResource(R.string.player_unknown)
                                 listOf(it.content.trailer, timestamp, stringResource(it.outcome.label())).joinToString(" · ")
                             }
-                            PrestoOption(label, record.id == browsing.selectedId, {
-                                browsing.selectedId = record.id
+                            val select = {
+                                browsing.selectRecord(record.id, mobile)
                                 message = null
-                            }, description = caption, modifier = Modifier.focusProperties {
-                                if (wide && !removing) right = if (selected?.report != null) viewFocus else deleteFocus
-                            }.trackTvFocus(record.id), minHeight = 58.dp, showSelectionIndicator = false)
+                            }
+                            if (mobile) PrestoSettingsRow(label, null, record.id, description = caption,
+                                enabled = !removing && !opening, onClick = select)
+                            else PrestoOption(label, record.id == browsing.selectedId, select, description = caption,
+                                modifier = Modifier.focusProperties {
+                                    if (wide && !removing) right = if (selected?.report != null) viewFocus else deleteFocus
+                                }.trackTvFocus(record.id), minHeight = 58.dp, showSelectionIndicator = false)
                         }
                     }
                 }
@@ -200,11 +217,12 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
         val summary: @Composable (Modifier) -> Unit = { modifier ->
             selected?.let { record ->
                 key(record.id) {
-                    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                        .then(if (mobile) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f).fillMaxWidth()
-                            .tvResultScrolling(rememberScrollState(), focusWhenContentFits = false).padding(4.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val facts = if (mobile) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()
+                            .tvResultScrolling(rememberScrollState(), focusWhenContentFits = false)
+                        Column(facts.padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             val report = record.report
                             if (report != null) {
                                 PlaybackExperience(report, record.timestamp(zone)?.let(fullDate::format))
@@ -220,12 +238,15 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
                                     opening = true
                                     scope.launch {
                                         try {
-                                            val result = navigation.open(record.id) { browsing.selectedId == record.id }
+                                            val result = navigation.open(record.id) {
+                                                browsing.selectedId == record.id && (!mobile || browsing.mobileDetailId == record.id)
+                                            }
                                             if (result == PlaybackReportOpen.UNAVAILABLE && browsing.selectedId == record.id) {
                                                 val fresh = withContext(Dispatchers.IO) { store.readHistory() }
                                                 records = fresh.orEmpty()
                                                 readFailed = fresh == null
                                                 browsing.selectedId = playbackHistorySelection(record.id, entries, fresh.orEmpty())
+                                                browsing.retainMobileDetail(fresh.orEmpty().map { it.id })
                                                 message = R.string.playback_report_unavailable
                                                 focusTarget = browsing.selectedId ?: HistoryCategory.PLAYBACK
                                             }
@@ -245,7 +266,10 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
                 }
             }
         }
-        if (wide) {
+        if (mobile) {
+            if (mobileDetail && selected != null) summary(Modifier.fillMaxSize())
+            else list(Modifier.fillMaxSize())
+        } else if (wide) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(30.dp)) {
                 list(Modifier.weight(0.83f))
                 summary(Modifier.weight(1f).onPreviewKeyEvent { event ->
@@ -278,6 +302,7 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
                         if (remaining != null || deleted) {
                             browsing.selectedId = playbackHistorySelection(browsing.selectedId, entries, visible)
                             records = visible
+                            browsing.retainMobileDetail(visible.map { it.id })
                         }
                         readFailed = remaining == null
                         message = when {

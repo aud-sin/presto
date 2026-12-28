@@ -1,5 +1,11 @@
 # Changelog
 
+## Android v0.2.5
+
+- Added touch navigation and adaptive portrait and landscape layouts for Android phones.
+- Added compact phone playback controls, a seekable timeline, bottom sheets for track selection, and an adaptive diagnostics panel.
+- Opened Benchmark and Playback History records in dedicated detail pages on phones.
+
 ## Android TV v0.2.2
 
 - Added DNS configuration export to Clash Meta for Android from Benchmark Results and History.

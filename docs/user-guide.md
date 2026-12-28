@@ -1,10 +1,10 @@
-# Presto for Android TV · User guide
+# Presto for Android · User guide
 
 English | [简体中文](user-guide.zh-CN.md) · [Project README](../README.md) · [Privacy Policy](../android/privacy/PRIVACY.md)
 
 ## 1. Welcome to Presto
 
-Presto is an independent, free and open-source application for Android TV, maintained by Aud. It helps you understand DNS resolution, media delivery and playback performance using publicly available Apple TV trailers. It does not require an Apple device, Apple account or subscription. Presto is not affiliated with, endorsed by or sponsored by Apple.
+Presto is an independent, free and open-source application for Android phones and televisions, maintained by Aud. It helps you understand DNS resolution, media delivery and playback performance using publicly available Apple TV trailers. It does not require an Apple device, Apple account or subscription. Presto is not affiliated with, endorsed by or sponsored by Apple.
 
 **Benchmark** compares DNS services and media delivery under defined measurement conditions. It downloads selected media samples without presenting the trailer as a playback session. It does not change your system DNS settings.
 
@@ -14,7 +14,7 @@ Presto is not a general Internet speed test, streaming accelerator, automatic DN
 
 ## 2. Finding your way around
 
-Use your remote's directional buttons to move focus, OK to confirm and Back to return. Open the navigation menu to switch between available destinations.
+On a phone, use the bottom navigation bar to switch destinations and the top Back button to return from a detail page. On a television, use the remote's directional buttons to move focus, OK to confirm and Back to return. Open the navigation menu to switch destinations.
 
 | Destination | Purpose |
 | --- | --- |
@@ -86,7 +86,11 @@ Audio starts with the player's native default policy. A single reliably declared
 
 Select **Play** when the trailer, network and DNS are ready. Ordinary admission does not require a preselected exact audio or video identity. Formal session establishment and the valid confirmation of Play define the start of the playback measurement. Earlier browsing and preparation do not count as start-up time. The app reports unresolved or incompatible configuration rather than inventing readiness.
 
-## 10. Use the remote during playback
+## 10. Playback controls
+
+On a phone, tap the video to show the controls. Use the centre buttons to play, pause or skip 10 seconds when seeking is available. Drag the timeline to seek, and use the icons beside the title for video, audio, subtitles and the HUD. Back, a tap outside the track sheet or a downward drag on its handle closes it. Diagnostic categories open below the video in portrait and beside it in landscape.
+
+### Use the remote on a television
 
 | Full-screen action | Result |
 | --- | --- |

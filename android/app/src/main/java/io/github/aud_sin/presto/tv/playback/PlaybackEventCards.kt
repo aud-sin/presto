@@ -29,11 +29,19 @@ import androidx.tv.material3.Text
 import io.github.aud_sin.presto.tv.R
 import io.github.aud_sin.presto.tv.playback.setup.SetupVideoRange
 import io.github.aud_sin.presto.tv.ui.DarkColours
+import io.github.aud_sin.presto.tv.ui.LocalMobileCompatibility
+import androidx.compose.ui.unit.dp
 import java.util.Locale
 
 @Composable
 internal fun PlaybackEventCards(units: PlaybackUnits, events: List<PlaybackEvent>, visit: PlaybackEventsVisit,
     focus: Modifier, focused: Boolean) {
+    if (LocalMobileCompatibility.current) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (event in events) key(event.id) { EventCard(units, event, false, Modifier.fillMaxWidth()) }
+        }
+        return
+    }
     val first = visit.firstIndex(events)
     val visibleEnd = (first + VisiblePlaybackEvents).coerceAtMost(events.size)
     val start = (first - 1).coerceAtLeast(0)

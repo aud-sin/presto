@@ -87,8 +87,10 @@ internal fun BenchmarkPlanPreview(plan: ResolvedPlan, use: () -> Unit, back: () 
 private fun PlanPreviewActions(use: () -> Unit, back: () -> Unit) {
     BenchmarkAction(stringResource(R.string.bench_plan_use), use, Modifier.fillMaxWidth(),
         focusId = R.string.bench_plan_use, minHeight = 52.dp)
-    BenchmarkAction(stringResource(R.string.bench_back), back, Modifier.fillMaxWidth(),
-        focusId = R.string.bench_back, minHeight = 52.dp)
+    if (!LocalMobilePageBack.current) {
+        BenchmarkAction(stringResource(R.string.bench_back), back, Modifier.fillMaxWidth(),
+            focusId = R.string.bench_back, minHeight = 52.dp)
+    }
 }
 
 @Composable

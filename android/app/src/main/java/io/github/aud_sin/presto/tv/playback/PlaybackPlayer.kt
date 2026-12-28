@@ -2,7 +2,17 @@ package io.github.aud_sin.presto.tv.playback
 
 import android.content.res.Resources
 import android.os.SystemClock
+import android.view.Window
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -72,6 +82,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,7 +99,8 @@ import io.github.aud_sin.presto.tv.ui.DarkColours
 import io.github.aud_sin.presto.tv.ui.LightColours
 import io.github.aud_sin.presto.tv.ui.TvTokens
 import io.github.aud_sin.presto.tv.ui.SetupMediaNumbers
-import io.github.aud_sin.presto.tv.ui.PrestoButton
+import io.github.aud_sin.presto.tv.ui.LocalMobileCompatibility
+import io.github.aud_sin.presto.tv.ui.mobileTap
 import io.github.aud_sin.presto.tv.ui.audioRows
 import io.github.aud_sin.presto.tv.ui.summary
 import io.github.aud_sin.presto.tv.ui.videoRows
@@ -110,11 +122,15 @@ internal data class PlaybackUnits(val scale: Float) {
 
 @Composable
 internal fun PreparingPlaybackPlayer(programme: String, preview: String, stop: () -> Unit) {
+    MobilePlaybackFullscreen()
+    val mobile = LocalMobileCompatibility.current
     BackHandler(onBack = stop)
     PlaybackPicture(null) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-            val units = PlaybackUnits(minOf(maxWidth.value / 960f, maxHeight.value / 540f))
+            val units = PlaybackUnits(if (mobile) .85f else minOf(maxWidth.value / 960f, maxHeight.value / 540f))
             PlaybackPreparingLabel(units, Modifier.align(Alignment.Center))
+            if (mobile) MobilePlaybackControl(units, MobilePlaybackIcon.CLOSE, R.string.mobile_stop,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp), onClick = stop)
             PlaybackTitles(units, programme, preview, Modifier.align(Alignment.BottomStart)
                 .fillMaxWidth().padding(horizontal = units.dp(40f), vertical = units.dp(25f)))
         }
@@ -122,7 +138,7 @@ internal fun PreparingPlaybackPlayer(programme: String, preview: String, stop: (
 }
 
 @Composable
-private fun PlaybackPreparingLabel(units: PlaybackUnits, modifier: Modifier) {
+internal fun PlaybackPreparingLabel(units: PlaybackUnits, modifier: Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(units.dp(10f)),
         verticalAlignment = Alignment.CenterVertically) {
         WaitingSpokes(units, 1f)
@@ -141,6 +157,8 @@ internal fun PlaybackPlayer(
     dns: DnsSelection,
     failureActions: (@Composable () -> Unit)? = null,
 ) {
+    val mobile = LocalMobileCompatibility.current
+    MobilePlaybackFullscreen()
     val state = native.attempt.state.collectAsState()
     val overlay by interaction.overlay.collectAsState()
     val selection by (native.runtimeSelection ?: noRuntimeSelection).collectAsState()
@@ -159,7 +177,11 @@ internal fun PlaybackPlayer(
     val focus = remember { FocusRequester() }
     val focusTarget = Modifier.focusRequester(focus).focusable()
 
-    BackHandler(enabled = failureActions == null) { if (interactive) interaction.systemBack() }
+    BackHandler(enabled = failureActions == null) {
+        if (interactive) {
+            if (mobile) interaction.touchBack() else interaction.systemBack()
+        }
+    }
     LaunchedEffect(interaction) { native.attempt.state.collect { interaction.observe() } }
     LaunchedEffect(interaction, native) { native.runtimeSelection?.collect { interaction.observe() } }
     LaunchedEffect(interaction, native) { native.subtitles?.state?.collect { interaction.observe() } }
@@ -170,7 +192,8 @@ internal fun PlaybackPlayer(
             delay(200)
         }
     }
-    LaunchedEffect(interaction, overlay.hideAtMs) {
+    LaunchedEffect(interaction, overlay.hideAtMs, mobile) {
+        if (mobile) return@LaunchedEffect
         val deadline = overlay.hideAtMs ?: return@LaunchedEffect
         delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
         interaction.expire(deadline)
@@ -186,7 +209,7 @@ internal fun PlaybackPlayer(
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(interaction, overlay.region, focusPage, overlay.eventsVisit.card, overlay.circle,
         overlay.selectionVisit?.focused, overlay.keepPreviousFocused, interactive, windowFocused) {
-        if (interactive && windowFocused && overlay.region != PlaybackRegion.SELECTOR) focus.requestFocus()
+        if (!mobile && interactive && windowFocused && overlay.region != PlaybackRegion.SELECTOR) focus.requestFocus()
     }
 
     var buffer by remember(native) { mutableStateOf<PlaybackBufferSample?>(null) }
@@ -213,6 +236,23 @@ internal fun PlaybackPlayer(
             delivery = withContext(Dispatchers.Default) { native.networkEvidence.networkReadout() }
             lastNetworkPublication = SystemClock.elapsedRealtime()
         }
+    }
+
+    if (mobile && failureActions == null) {
+        val availableCircles = PlaybackCircleIcon.entries.filterTo(mutableSetOf(), interaction::circleEnabled)
+        MobilePlaybackViewport(native, interaction, programme, preview, state, overlay, subtitles, availableCircles,
+            interactive, preparing,
+            diagnosticsContent = { units ->
+                PlaybackDiagnostics(units, overlay.page, state, displayedBuffer, speed, dns, delivery, Modifier,
+                    false, overlay.eventsVisit, showTabs = false)
+            },
+            hud = { units, modifier -> PlaybackHud(units, state, displayedBuffer, speed, modifier) },
+            trackSelection = { units ->
+                if (interactive && selectionLayer) PlaybackSelectionLayer(units, native, interaction, overlay,
+                    selection, subtitles, selectionNumbers, focus, Modifier, Modifier, dismiss = interaction::touchBack)
+            },
+        )
+        return
     }
 
     val timelineAlpha = remember { Animatable(0f) }
@@ -275,19 +315,24 @@ internal fun PlaybackPlayer(
         subtitleControlsInset = if (controls) .25f else 0f) {
         PlaybackScrim(ordinaryScrim.asState(), expandedScrim.asState())
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-            val units = PlaybackUnits(minOf(maxWidth.value / 960f, maxHeight.value / 540f))
-            val margin = units.dp(40f)
+            val units = PlaybackUnits(if (mobile) .85f else minOf(maxWidth.value / 960f, maxHeight.value / 540f))
+            val margin = if (mobile) 12.dp else units.dp(40f)
             val density = LocalDensity.current
             var controlsHeight by remember { mutableStateOf(0.dp) }
             if (interactive && !diagnostics && preparing) {
                 PlaybackPreparingLabel(units, Modifier.align(Alignment.Center))
             }
-            if (overlay.region == PlaybackRegion.PICTURE && interactive) Box(Modifier.fillMaxSize().then(focusTarget))
+            if (overlay.region == PlaybackRegion.PICTURE && interactive) {
+                val showControls = stringResource(R.string.mobile_show_controls)
+                Box(Modifier.fillMaxSize().then(if (mobile) Modifier.mobileTap(interaction::showTouchControls)
+                    .semantics { contentDescription = showControls; role = Role.Button } else focusTarget))
+            }
             if (controls || fadingControls) {
                 val actionable = controls && interactive && !selectionLayer
                 val presented = if (controls) overlay else lastControls
                 val controlsAccessible = actionable && overlay.region != PlaybackRegion.PREVIEW
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .then(if (mobile) Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()) else Modifier)
                     .onSizeChanged { controlsHeight = with(density) { it.height.toDp() } }.padding(horizontal = margin)
                     .padding(bottom = units.dp(25f)).then(if (actionable) Modifier else playbackSemanticsHidden)) {
                     val leading = if (overlay.region == PlaybackRegion.CIRCLES && actionable) focusTarget else Modifier
@@ -301,6 +346,7 @@ internal fun PlaybackPlayer(
                     PlaybackTimeline(units, state, presented.previewLevel,
                         dimmed = presented.region in setOf(PlaybackRegion.CIRCLES, PlaybackRegion.ENTRIES, PlaybackRegion.SELECTOR),
                         onActivate = interaction::activateTimeline.takeIf { actionable },
+                        onTouchSeek = interaction::touchSeek.takeIf { mobile && actionable },
                         modifier = (if (actionable && timelineFocused) focusTarget else Modifier)
                             .graphicsLayer { alpha = timelineAlpha.value })
                     Spacer(Modifier.height(units.dp(8f)))
@@ -316,10 +362,12 @@ internal fun PlaybackPlayer(
                 PlaybackDiagnostics(units, presented.page, state, displayedBuffer, speed, dns, delivery,
                     focusTarget.takeIf { focusActive } ?: Modifier, focusActive || (diagnostics && failureActions != null),
                     presented.eventsVisit, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .padding(bottom = units.dp(36.5f))
+                        .padding(bottom = if (mobile) 8.dp else units.dp(36.5f))
+                        .then(if (mobile) Modifier.heightIn(max = maxHeight * .9f).verticalScroll(rememberScrollState()) else Modifier)
                         .offset { IntOffset(0, units.dp(diagnosticOffset.value).roundToPx()) }
                         .graphicsLayer { alpha = diagnosticAlpha.value }
-                        .then(if (focusActive) Modifier else playbackSemanticsHidden))
+                        .then(if (focusActive) Modifier else playbackSemanticsHidden),
+                    onTab = interaction::touchDiagnosticPage.takeIf { mobile && focusActive })
             }
             if (overlay.hud) PlaybackHud(units, state, displayedBuffer, speed,
                 Modifier.align(Alignment.TopEnd).padding(top = units.dp(28f), end = margin)
@@ -330,25 +378,10 @@ internal fun PlaybackPlayer(
                 val source = if (textVisit != null) PlaybackCircleIcon.SUBTITLES else visit?.source
                 val fromEnd = source?.let { PlaybackCircleIcon.entries.lastIndex - it.ordinal } ?: 0
                 val end = margin + units.dp(fromEnd * 45.5f)
-                val panel = Modifier.align(Alignment.BottomEnd).padding(end = end, bottom = maxOf(controlsHeight, units.dp(128f)))
-                val current = selection
-                when {
-                    textVisit != null -> {
-                        val resources = LocalResources.current
-                        val locale = resources.configuration.locales[0]
-                        val labels = remember(subtitles.tracks, resources, locale) {
-                            subtitles.choices.associateWith { subtitleLabel(it, locale, resources) }
-                        }
-                        PlaybackSelector(units, R.string.player_subtitles, subtitles.choices, textVisit.focused,
-                            subtitles.selected, focus, panel, label = labels::getValue) {
-                            interaction.confirmSubtitle(it, textVisit)
-                        }
-                    }
-                    visit != null && current != null -> PlaybackMediaSelector(units, native, interaction,
-                        current, visit, focus, panel, selectionNumbers)
-                    overlay.region == PlaybackRegion.RECOVERY && current != null ->
-                        PlaybackSelectionRecovery(interaction, units, current, overlay.keepPreviousFocused, focusTarget)
-                }
+                val panel = if (mobile) Modifier.align(Alignment.Center).padding(16.dp)
+                    else Modifier.align(Alignment.BottomEnd).padding(end = end, bottom = maxOf(controlsHeight, units.dp(128f)))
+                PlaybackSelectionLayer(units, native, interaction, overlay, selection, subtitles, selectionNumbers,
+                    focus, focusTarget, panel)
             }
         }
         if (failureActions != null) {
@@ -365,6 +398,31 @@ internal fun PlaybackPlayer(
     }
 }
 
+@Composable
+private fun PlaybackSelectionLayer(units: PlaybackUnits, native: NativePlaybackAttempt, interaction: PlaybackInteraction,
+    overlay: PlaybackOverlay, selection: RuntimeSelection?, subtitles: PlaybackSubtitles, selectionNumbers: SetupMediaNumbers,
+    focus: FocusRequester, focusTarget: Modifier, panel: Modifier, dismiss: (() -> Unit)? = null) {
+    val visit = overlay.selectionVisit
+    val textVisit = overlay.subtitleVisit
+    when {
+        textVisit != null -> {
+            val resources = LocalResources.current
+            val locale = resources.configuration.locales[0]
+            val labels = remember(subtitles.tracks, resources, locale) {
+                subtitles.choices.associateWith { subtitleLabel(it, locale, resources) }
+            }
+            PlaybackSelector(units, R.string.player_subtitles, subtitles.choices, textVisit.focused, subtitles.selected,
+                focus, panel, label = labels::getValue, dismiss = dismiss) {
+                interaction.confirmSubtitle(it, textVisit)
+            }
+        }
+        visit != null && selection != null -> PlaybackMediaSelector(units, native, interaction,
+            selection, visit, focus, panel, selectionNumbers, dismiss)
+        overlay.region == PlaybackRegion.RECOVERY && selection != null ->
+            PlaybackSelectionRecovery(interaction, units, selection, overlay.keepPreviousFocused, focusTarget)
+    }
+}
+
 private val playbackSemanticsHidden = Modifier.semantics { hideFromAccessibility() }
 
 @Composable
@@ -377,15 +435,16 @@ private fun PlaybackTitles(units: PlaybackUnits, programme: String, preview: Str
 }
 
 @Composable
-private fun PlaybackControlTop(units: PlaybackUnits, programme: String, preview: String, overlay: PlaybackOverlay,
+internal fun PlaybackControlTop(units: PlaybackUnits, programme: String, preview: String, overlay: PlaybackOverlay,
     focus: Modifier, enabled: (PlaybackCircleIcon) -> Boolean, subtitles: PlaybackSubtitles,
     activate: ((PlaybackCircleIcon) -> Unit)?, modifier: Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(units.dp(18f)),
-        verticalAlignment = Alignment.Bottom) {
+    val mobile = LocalMobileCompatibility.current
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (mobile) 6.dp else units.dp(18f)),
+        verticalAlignment = if (mobile) Alignment.CenterVertically else Alignment.Bottom) {
         PlaybackTitles(units, programme, preview, Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(units.dp(12.5f))) {
+        Row(horizontalArrangement = Arrangement.spacedBy(if (mobile) 0.dp else units.dp(12.5f))) {
             for (circle in PlaybackCircleIcon.entries) {
-                val focused = overlay.region == PlaybackRegion.CIRCLES && overlay.circle == circle
+                val focused = !mobile && overlay.region == PlaybackRegion.CIRCLES && overlay.circle == circle
                 val label = when (circle) {
                     PlaybackCircleIcon.VIDEO -> R.string.player_quality
                     PlaybackCircleIcon.AUDIO -> R.string.player_audio_track
@@ -408,7 +467,7 @@ private val noSubtitles = MutableStateFlow(PlaybackSubtitles())
 @Composable
 private fun PlaybackMediaSelector(units: PlaybackUnits, native: NativePlaybackAttempt, interaction: PlaybackInteraction,
     current: RuntimeSelection, visit: PlaybackSelectionVisit, focus: FocusRequester, panel: Modifier,
-    numbers: SetupMediaNumbers) {
+    numbers: SetupMediaNumbers, dismiss: (() -> Unit)?) {
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
     val labels = remember(native, current.optionsRevision, current.requested, visit.source, resources, locale) {
@@ -420,15 +479,18 @@ private fun PlaybackMediaSelector(units: PlaybackUnits, native: NativePlaybackAt
         else -> R.string.player_choose_another
     }
     PlaybackSelector(units, title, interaction.selectionChoices(current, visit.source), visit.focused, current.applied,
-        focus, panel, native::selectionId, labels) { interaction.confirmCandidate(it, visit) }
+        focus, panel, native::selectionId, labels, dismiss) { interaction.confirmCandidate(it, visit) }
 }
 
 @Composable
 private fun <T> PlaybackSelector(units: PlaybackUnits, title: Int, choices: List<T>, focusedChoice: T, selectedChoice: T?,
-    focus: FocusRequester, modifier: Modifier, key: ((T) -> Any)? = null, label: (T) -> String, confirm: (T) -> Unit) {
-    val list = rememberLazyListState(choices.indexOf(focusedChoice).coerceAtLeast(0))
-    LaunchedEffect(focusedChoice, choices) {
-        val index = choices.indexOf(focusedChoice)
+    focus: FocusRequester, modifier: Modifier, key: ((T) -> Any)? = null, label: (T) -> String,
+    dismiss: (() -> Unit)? = null, confirm: (T) -> Unit) {
+    val mobile = dismiss != null
+    val initial = if (mobile && selectedChoice in choices) selectedChoice else focusedChoice
+    val list = rememberLazyListState(choices.indexOf(initial).coerceAtLeast(0))
+    LaunchedEffect(initial, choices) {
+        val index = choices.indexOf(initial)
         if (index >= 0 && list.layoutInfo.visibleItemsInfo.none {
                 it.index == index && it.offset >= list.layoutInfo.viewportStartOffset &&
                     it.offset + it.size <= list.layoutInfo.viewportEndOffset
@@ -436,14 +498,12 @@ private fun <T> PlaybackSelector(units: PlaybackUnits, title: Int, choices: List
         ) list.scrollToItem(index)
     }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
-    Column(modifier.width(units.dp(270f)).heightIn(max = units.dp(280f))
-        .background(DarkColours.surface.copy(alpha = .94f), RoundedCornerShape(units.dp(26f))).padding(units.dp(14f))) {
-        Text(stringResource(title), color = playbackWhite, style = units.type(16f, 22f, FontWeight.SemiBold))
-        LazyColumn(state = list, modifier = Modifier.fillMaxWidth().padding(top = units.dp(6f)),
+    val options: @Composable (Modifier) -> Unit = { listModifier ->
+        LazyColumn(state = list, modifier = listModifier.fillMaxWidth().padding(top = units.dp(6f)),
             verticalArrangement = Arrangement.spacedBy(units.dp(4f))) {
             items(choices, key = key) { candidate ->
                 val current = candidate == selectedChoice
-                val focused = candidate == focusedChoice
+                val focused = !mobile && candidate == focusedChoice
                 LaunchedEffect(focused, windowFocused) {
                     if (focused && windowFocused) focus.requestFocus()
                 }
@@ -452,6 +512,15 @@ private fun <T> PlaybackSelector(units: PlaybackUnits, title: Int, choices: List
                     confirm(candidate)
                 }
             }
+        }
+    }
+    if (dismiss != null) {
+        MobilePlaybackTrackSheet(units, title, dismiss, options)
+    } else {
+        Column(modifier.width(units.dp(270f)).heightIn(max = units.dp(280f))
+            .background(DarkColours.surface.copy(alpha = .94f), RoundedCornerShape(units.dp(26f))).padding(units.dp(14f))) {
+            Text(stringResource(title), color = playbackWhite, style = units.type(16f, 22f, FontWeight.SemiBold))
+            options(Modifier)
         }
     }
 }
@@ -526,7 +595,14 @@ private fun PlaybackSelectionRecovery(interaction: PlaybackInteraction, units: P
 @Composable
 private fun PlaybackSelectionRow(units: PlaybackUnits, label: String, focused: Boolean, current: Boolean,
     modifier: Modifier, confirm: () -> Unit) {
-    Row(modifier.fillMaxWidth().background(if (focused) DarkColours.focus else Color.Transparent, TvTokens.pillShape)
+    val mobile = LocalMobileCompatibility.current
+    val surface = when {
+        focused -> DarkColours.focus
+        mobile && current -> DarkColours.accent.copy(alpha = .25f)
+        else -> Color.Transparent
+    }
+    Row(modifier.fillMaxWidth().then(if (mobile) Modifier.heightIn(min = 48.dp) else Modifier)
+        .mobileTap(confirm).background(surface, TvTokens.pillShape)
         .semantics {
             role = Role.RadioButton
             selected = current
@@ -541,25 +617,10 @@ private fun PlaybackSelectionRow(units: PlaybackUnits, label: String, focused: B
 @Composable
 private fun PlaybackCircle(units: PlaybackUnits, image: PlaybackCircleIcon, label: Int, focused: Boolean = false,
     enabled: Boolean = false, checked: Boolean = false, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val name = stringResource(label)
-    val fill = if (focused) Color(0xFFE4E4E4) else Color.White.copy(alpha = if (enabled) .102f else .05f)
-    val ink = when {
-        !enabled -> Color(0xFF77777B)
-        checked && focused -> LightColours.accent
-        checked -> DarkColours.accent
-        focused -> DarkColours.onFocus
-        else -> playbackWhite
-    }
-    Box(modifier.size(units.dp(33f)).graphicsLayer { scaleX = if (focused) 1.15f else 1f; scaleY = scaleX }
-        .background(fill, CircleShape)
-        .border(units.dp(.5f), Color.White.copy(alpha = if (enabled) .225f else .025f), CircleShape)
-        .semantics {
-            contentDescription = name
-            role = Role.Button
-            if (!enabled) disabled()
-            if (onClick != null) onClick { onClick(); true }
-        }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(units.dp(15f))) {
+    val mobile = LocalMobileCompatibility.current
+    PlaybackCircleControl(units, label, focused, enabled, checked, modifier, onClick,
+        visualInset = if (mobile) 5.dp else 0.dp) { ink ->
+        Canvas(Modifier.size(if (mobile) 17.dp else units.dp(15f))) {
             val stroke = size.width / 12
             fun point(x: Float, y: Float) = Offset(x * size.width, y * size.height)
             fun line(x: Float, y: Float, x2: Float, y2: Float) =
@@ -602,19 +663,55 @@ private fun PlaybackCircle(units: PlaybackUnits, image: PlaybackCircleIcon, labe
 }
 
 @Composable
-private fun PlaybackEntries(units: PlaybackUnits, overlay: PlaybackOverlay, focus: Modifier,
-    onEntry: ((PlaybackPage) -> Unit)?, modifier: Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(units.dp(12f))) {
+internal fun PlaybackCircleControl(units: PlaybackUnits, label: Int, focused: Boolean = false, enabled: Boolean = true,
+    checked: Boolean = false, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null,
+    diameter: Dp = if (LocalMobileCompatibility.current) 48.dp else units.dp(33f),
+    visualInset: Dp = 0.dp, icon: @Composable (Color) -> Unit) {
+    val name = stringResource(label)
+    val fill = if (focused) Color(0xFFE4E4E4) else Color.White.copy(alpha = if (enabled) .102f else .05f)
+    val ink = when {
+        !enabled -> Color(0xFF77777B)
+        checked && focused -> LightColours.accent
+        checked -> DarkColours.accent
+        focused -> DarkColours.onFocus
+        else -> playbackWhite
+    }
+    Box(modifier.mobileTap(onClick).size(diameter).graphicsLayer { scaleX = if (focused) 1.15f else 1f; scaleY = scaleX }
+        .semantics {
+            contentDescription = name
+            role = Role.Button
+            if (!enabled) disabled()
+            if (onClick != null) onClick { onClick(); true }
+        }.padding(visualInset).background(fill, CircleShape)
+        .border(units.dp(.5f), Color.White.copy(alpha = if (enabled) .225f else .025f), CircleShape),
+        contentAlignment = Alignment.Center) {
+        icon(ink)
+    }
+}
+
+@Composable
+internal fun PlaybackEntries(units: PlaybackUnits, overlay: PlaybackOverlay, focus: Modifier,
+    onEntry: ((PlaybackPage) -> Unit)?, modifier: Modifier, selectedPage: PlaybackPage? = null) {
+    val mobile = LocalMobileCompatibility.current
+    Row(modifier.then(if (mobile) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(if (mobile) 6.dp else units.dp(12f))) {
         for (page in PlaybackPage.entries) {
-            val focused = overlay.region == PlaybackRegion.ENTRIES && overlay.page == page
+            val focused = !mobile && overlay.region == PlaybackRegion.ENTRIES && overlay.page == page
+            val chosen = page == selectedPage
             val label = stringResource(page.label)
+            val surface = when {
+                focused -> DarkColours.focus
+                chosen -> DarkColours.accent.copy(alpha = .25f)
+                else -> Color.White.copy(alpha = .102f)
+            }
             Box((if (focused) focus else Modifier).graphicsLayer {
                 scaleX = if (focused) TvTokens.rowFocusScale else 1f
                 scaleY = scaleX
-            }.heightIn(min = units.dp(33f))
-                .background(if (focused) DarkColours.focus else Color.White.copy(alpha = .102f), TvTokens.pillShape)
-                .padding(horizontal = units.dp(12f)).semantics {
-                    role = Role.Button
+            }.mobileTap(onEntry?.let { { it(page) } }).heightIn(min = if (mobile) 48.dp else units.dp(33f))
+                .background(surface, TvTokens.pillShape)
+                .padding(horizontal = if (mobile) 8.dp else units.dp(12f)).semantics {
+                    role = if (selectedPage != null) Role.Tab else Role.Button
+                    if (selectedPage != null) selected = chosen
                     if (onEntry != null) onClick { onEntry(page); true }
                 }, contentAlignment = Alignment.Center) {
                 Text(label, color = if (focused) DarkColours.onFocus else playbackWhite,
@@ -630,7 +727,7 @@ private val expandedCurve = listOf(185 to 0f, 250 to .15f, 310 to .38f, 353 to .
 private val scrimStops = scrimRows.map { Triple(it / 540f, scrimAt(ordinaryCurve, it), scrimAt(expandedCurve, it)) }
 
 @Composable
-private fun PlaybackScrim(ordinary: State<Float>, expanded: State<Float>) {
+internal fun PlaybackScrim(ordinary: State<Float>, expanded: State<Float>) {
     Canvas(Modifier.fillMaxSize()) {
         val ordinaryAlpha = ordinary.value
         val expandedAlpha = expanded.value
@@ -647,4 +744,29 @@ private fun scrimAt(curve: List<Pair<Int, Float>>, row: Int): Float {
     if (row <= curve.first().first) return 0f
     val (start, end) = curve.zipWithNext().first { row <= it.second.first }
     return start.second + (end.second - start.second) * (row - start.first) / (end.first - start.first)
+}
+
+@Composable
+internal fun MobilePlaybackFullscreen(window: Window? = LocalActivity.current?.window) {
+    val mobile = LocalMobileCompatibility.current
+    val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    if (!mobile || window == null) return
+    DisposableEffect(window, landscape) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        val previousBehaviour = controller.systemBarsBehavior
+        val lightStatus = controller.isAppearanceLightStatusBars
+        val lightNavigation = controller.isAppearanceLightNavigationBars
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
+        if (landscape) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (landscape) controller.show(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior = previousBehaviour
+            controller.isAppearanceLightStatusBars = lightStatus
+            controller.isAppearanceLightNavigationBars = lightNavigation
+        }
+    }
 }
