@@ -225,9 +225,9 @@ private fun HistoryCategories(browsing: HistoryBrowsing) {
             }
         }
     }
-    if (mobile) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (mobile) Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         PageTitle(R.string.nav_history)
-        categories()
+        MobileSegments(HistoryCategory.entries, browsing.category, { it.label }, Role.Tab, choose = browsing::select)
     } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
         PageTitle(R.string.nav_history, Modifier.weight(1f))
@@ -532,9 +532,9 @@ private fun HistoryLayout(
                             enabled = !removing, height = 36)
                     }
                     if (mobile) {
-                        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp),
+                        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            HistorySummary(it, result, replay, message)
+                            MobileFacts { HistorySummary(it, result, replay, message) }
                             actions()
                         }
                     } else {
@@ -594,7 +594,7 @@ private fun HistoryList(
     val timeFormat = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
     val today = LocalDate.now(zone)
     LazyColumn(modifier.fillMaxWidth().selectableGroup(), state = state,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (mobile) 0.dp else 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((date, records) in groups) {
             item(key = "day:$date") {
@@ -709,6 +709,14 @@ private fun HistorySummary(record: HistoryRecord, result: ResultPresentation?, r
 
 @Composable
 internal fun HistoryFact(label: Int, value: String) {
+    if (LocalMobileCompatibility.current) {
+        MobilePair(
+            { Text(stringResource(label), color = LocalPrestoColours.current.secondaryText,
+                style = MaterialTheme.typography.bodySmall) },
+            { Text(value, style = MaterialTheme.typography.bodyMedium) },
+        )
+        return
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(label), Modifier.weight(1f), color = LocalPrestoColours.current.secondaryText,
             style = MaterialTheme.typography.bodySmall)
@@ -725,7 +733,8 @@ private fun HistoryButton(
     enabled: Boolean = true,
     height: Int = 46,
 ) {
-    BenchmarkAction(stringResource(label), action, modifier.fillMaxWidth(), enabled, id, minHeight = height.dp)
+    BenchmarkAction(stringResource(label), action, modifier.fillMaxWidth(), enabled, id, minHeight = height.dp,
+        destructive = LocalMobileCompatibility.current && (id == HistoryAction.DELETE || id == HistoryAction.CLEAR))
 }
 
 internal fun ReportProblem.label() = when (this) {

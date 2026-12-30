@@ -144,7 +144,7 @@ private fun DiagnosticsSummary(snapshot: LocalNetworkDiagnostics, monitoringUnav
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxSize().padding(horizontal = if (LocalMobileCompatibility.current) 0.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     DiagnosticsIdentity(snapshot, monitoringUnavailable, wide = false)
                     DiagnosticsSummaryFacts(snapshot)
@@ -165,8 +165,15 @@ private fun DiagnosticsIdentity(
     val colours = LocalPrestoColours.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 8.dp)) {
         val icon = if (snapshot.transport == PhysicalTransport.WIFI) R.drawable.ic_wifi else R.drawable.ic_diagnostics
-        TvIcon(icon, Modifier.size(if (wide) 112.dp else 44.dp), tint = colours.text)
-        PageTitle(R.string.nav_diagnostics)
+        if (LocalMobileCompatibility.current) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PageTitle(R.string.nav_diagnostics, Modifier.weight(1f))
+                TvIcon(icon, Modifier.size(30.dp), tint = colours.accent)
+            }
+        } else {
+            TvIcon(icon, Modifier.size(if (wide) 112.dp else 44.dp), tint = colours.text)
+            PageTitle(R.string.nav_diagnostics)
+        }
         val connected = snapshot.transport != null
         val status = when {
             snapshot.vpn == VpnObservation.DETECTED -> stringResource(R.string.diagnostics_vpn_detected)
@@ -242,6 +249,24 @@ private fun DiagnosticsEvidence(snapshot: LocalNetworkDiagnostics, monitoringUna
 @Composable
 private fun DiagnosticFact(label: Int, value: String, summary: Boolean = false, supportingValue: String? = null) {
     val colours = LocalPrestoColours.current
+    if (LocalMobileCompatibility.current) {
+        val card = if (summary) Modifier.background(colours.surface, TvTokens.rowShape).padding(horizontal = 14.dp)
+            else Modifier
+        Column(Modifier.fillMaxWidth().then(card).padding(vertical = 12.dp)) {
+            MobilePair(
+                { Text(stringResource(label), color = if (summary) colours.text else colours.secondaryText,
+                    style = MaterialTheme.typography.bodyMedium) },
+                {
+                    Column {
+                        Text(value, style = MaterialTheme.typography.bodyMedium)
+                        supportingValue?.let { SmallResultNote(it) }
+                    }
+                },
+            )
+        }
+        if (!summary) Box(Modifier.fillMaxWidth().height(1.dp).background(colours.secondaryText.copy(alpha = .23f)))
+        return
+    }
     val surface = if (summary) Modifier.background(colours.control, TvTokens.rowShape).heightIn(min = 50.dp)
     else Modifier
     Row(Modifier.fillMaxWidth().then(surface).padding(horizontal = if (summary) 16.dp else 0.dp, vertical = 8.dp),

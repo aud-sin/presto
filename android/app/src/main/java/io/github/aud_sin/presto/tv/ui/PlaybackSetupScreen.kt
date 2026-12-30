@@ -1,5 +1,6 @@
 package io.github.aud_sin.presto.tv.ui
 
+import androidx.compose.foundation.layout.size
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.DisposableEffect
@@ -104,11 +105,12 @@ internal fun PlaybackSetupScreen(host: PlaybackSetupHost, language: UiLanguage, 
     BoxWithConstraints(Modifier.fillMaxSize().background(
         Brush.linearGradient(listOf(colours.gradientStart, colours.background)),
     ).safeDrawingPadding()) {
-        val horizontalMargin = (maxWidth * 0.06f).coerceIn(16.dp, 72.dp)
+        val mobile = LocalMobileCompatibility.current
+        val horizontalMargin = if (mobile) 16.dp else (maxWidth * 0.06f).coerceIn(16.dp, 72.dp)
         val wide = maxWidth - horizontalMargin * 2 >= 600.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         Box(Modifier.fillMaxSize().padding(
             horizontal = if (page == PlaybackSetupPage.TRAILER) 0.dp else horizontalMargin,
-            vertical = if (page == PlaybackSetupPage.TRAILER) 0.dp else (maxHeight * 0.052f).coerceIn(12.dp, 36.dp),
+            vertical = if (mobile || page == PlaybackSetupPage.TRAILER) 0.dp else (maxHeight * 0.052f).coerceIn(12.dp, 36.dp),
         )) {
             scrollStates.SaveableStateProvider(page.name) {
                 CompositionLocalProvider(LocalTvPageFocus provides focus) {
@@ -154,10 +156,11 @@ private fun SetupOverview(
     val available = listOf(PlaybackSetupControl.TRAILER, PlaybackSetupControl.DNS) +
         listOf(PlaybackSetupControl.PLAY).filter { canPlay || retry }
     RestorePlaybackFocus(host.focus, PlaybackSetupControl.TRAILER, available)
+    val mobile = LocalMobileCompatibility.current
     SetupColumns(centreControls = true, controlsScroll = rememberScrollState(), identityFraction = 0.35f, identity = {
         Column(verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
             PageTitle(R.string.playback_setup)
-            if (programme != null) {
+            if (!mobile && programme != null) {
                 Column(
                     Modifier.fillMaxWidth().background(LocalPrestoColours.current.surface, TvTokens.cardShape)
                         .padding(TvTokens.gutter),
@@ -167,13 +170,22 @@ private fun SetupOverview(
             }
         }
     }) {
-        PrestoSettingsRow(stringResource(R.string.playback_trailer), preview ?: stringResource(R.string.playback_unresolved),
-            PlaybackSetupControl.TRAILER, modifier = Modifier.materialSelectionActivation(host), onClick = host::openProgrammes)
+        val trailer = stringResource(R.string.playback_trailer)
+        val value = preview ?: stringResource(R.string.playback_unresolved)
+        if (mobile) {
+            PrestoSettingsRow(programme ?: stringResource(R.string.phone_choose), null, PlaybackSetupControl.TRAILER,
+                modifier = Modifier.materialSelectionActivation(host), description = "$trailer · $value",
+                phoneIcon = R.drawable.ic_test_material, onClick = host::openProgrammes)
+        } else {
+            PrestoSettingsRow(trailer, value, PlaybackSetupControl.TRAILER,
+                modifier = Modifier.materialSelectionActivation(host), onClick = host::openProgrammes)
+        }
         PrestoSettingsRow(stringResource(R.string.playback_dns_service), dnsRequestLabel(configuration, chinese),
-            PlaybackSetupControl.DNS, onClick = host::openDns)
+            PlaybackSetupControl.DNS, phoneIcon = R.drawable.ic_dns, onClick = host::openDns)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PrestoButton(onClick = { if (retry) host.retryPreview(titles) else host.play(configuration) },
                 modifier = Modifier.fillMaxWidth(), focusId = PlaybackSetupControl.PLAY, enabled = canPlay || retry) {
+                if (mobile && !retry) TvIcon(R.drawable.ic_phone_play, Modifier.size(24.dp))
                 Text(stringResource(if (retry) R.string.playback_session_try_again else R.string.playback_play))
             }
             val note = when {

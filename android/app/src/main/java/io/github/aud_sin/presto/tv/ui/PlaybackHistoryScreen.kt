@@ -185,7 +185,7 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
             Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (mobile) message?.let { BenchmarkNote(stringResource(it), warning = true) }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth().selectableGroup(), state = browsing.list,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = if (mobile) 0.dp else 8.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((day, rows) in groups) {
                         item(key = "playback-day:$day") { PlaybackHistoryDate(day, zone) }
@@ -211,18 +211,18 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
                 }
                 BenchmarkAction(stringResource(R.string.playback_history_clear), { confirmation = PlaybackRemoval(null) },
                     Modifier.fillMaxWidth(), enabled = !removing && !opening,
-                    focusId = PlaybackHistoryAction.CLEAR, minHeight = 36.dp)
+                    focusId = PlaybackHistoryAction.CLEAR, minHeight = 36.dp, destructive = mobile)
             }
         }
         val summary: @Composable (Modifier) -> Unit = { modifier ->
             selected?.let { record ->
                 key(record.id) {
-                    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                    Column(modifier.fillMaxWidth().padding(horizontal = if (mobile) 0.dp else 8.dp)
                         .then(if (mobile) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val facts = if (mobile) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()
                             .tvResultScrolling(rememberScrollState(), focusWhenContentFits = false)
-                        Column(facts.padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val content: @Composable () -> Unit = {
                             val report = record.report
                             if (report != null) {
                                 PlaybackExperience(report, record.timestamp(zone)?.let(fullDate::format))
@@ -232,6 +232,8 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
                             }
                             message?.let { BenchmarkNote(stringResource(it), warning = true) }
                         }
+                        if (mobile) MobileFacts(content)
+                        else Column(facts.padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
                         if (record.report != null) {
                             BenchmarkAction(stringResource(R.string.playback_history_view), {
                                 if (!opening && !removing) {
@@ -261,7 +263,7 @@ internal fun PlaybackHistoryScreen(store: PlaybackReportStore, browsing: History
                         }
                         BenchmarkAction(stringResource(R.string.history_delete), { confirmation = PlaybackRemoval(record) },
                             Modifier.fillMaxWidth().focusRequester(deleteFocus), enabled = !removing && !opening,
-                            focusId = PlaybackHistoryAction.DELETE, minHeight = 36.dp)
+                            focusId = PlaybackHistoryAction.DELETE, minHeight = 36.dp, destructive = mobile)
                     }
                 }
             }

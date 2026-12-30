@@ -76,6 +76,7 @@ internal fun BenchmarkRunning(
     val numbers = benchmarkNumbers()
 
     BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        val mobile = LocalMobileCompatibility.current
         val diameter = minOf(190.dp, maxHeight * 0.4f, maxWidth * 0.48f)
         Column(
             Modifier.fillMaxSize(),
@@ -114,30 +115,46 @@ internal fun BenchmarkRunning(
                     RunCaption(runningProfileLabel(profile, id))
                 }
                 if (request.plan != null) RunCaption(stringResource(R.string.bench_controlled))
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    RunCaption(stringResource(R.string.bench_elapsed))
-                    Text(stringResource(R.string.bench_elapsed_value, numbers.number(elapsedSeconds)),
-                        style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                if (mobile) MobileFacts {
+                    HistoryFact(R.string.bench_elapsed, stringResource(R.string.bench_elapsed_value, numbers.number(elapsedSeconds)))
+                    HistoryFact(R.string.bench_downloaded, numbers.bytes(current?.budget?.bytesReceived ?: 0))
                 }
+            }
+            if (mobile) {
                 BenchmarkAction(
                     stringResource(when {
                         !measuring -> R.string.bench_stage_results
                         cancelling -> R.string.bench_cancelling
                         else -> R.string.bench_cancel
                     }),
-                    cancel, Modifier.weight(0.8f).focusRequester(focus), enabled = measuring && !cancelling, minHeight = 54.dp,
+                    cancel, Modifier.fillMaxWidth().focusRequester(focus), enabled = measuring && !cancelling,
                     destructive = true,
                 )
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    RunCaption(stringResource(R.string.bench_downloaded))
-                    Text(numbers.bytes(current?.budget?.bytesReceived ?: 0),
-                        style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            } else {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        RunCaption(stringResource(R.string.bench_elapsed))
+                        Text(stringResource(R.string.bench_elapsed_value, numbers.number(elapsedSeconds)),
+                            style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                    }
+                    BenchmarkAction(
+                        stringResource(when {
+                            !measuring -> R.string.bench_stage_results
+                            cancelling -> R.string.bench_cancelling
+                            else -> R.string.bench_cancel
+                        }),
+                        cancel, Modifier.weight(0.8f).focusRequester(focus), enabled = measuring && !cancelling, minHeight = 54.dp,
+                        destructive = true,
+                    )
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        RunCaption(stringResource(R.string.bench_downloaded))
+                        Text(numbers.bytes(current?.budget?.bytesReceived ?: 0),
+                            style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                    }
                 }
             }
         }

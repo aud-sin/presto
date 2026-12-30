@@ -20,7 +20,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:banner="@drawable/tv_banner"
         android:icon="@drawable/launcher_icon"
-        android:label="Presto"
+        android:label="${prestoLabel}"
         android:theme="@style/Theme.Presto"
         android:usesCleartextTraffic="false">
         <provider

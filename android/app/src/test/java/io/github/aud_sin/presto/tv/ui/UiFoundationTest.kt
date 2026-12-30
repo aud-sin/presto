@@ -18,6 +18,23 @@ class UiFoundationTest {
         assertEquals(8, mobilePosterColumns(1200f))
     }
 
+    @Test fun phoneGuttersKeepThreePostersAcrossCommonPortraitWidths() {
+        for (width in 344..430) {
+            val available = width - 2 * 16f
+            val count = mobilePosterColumns(available)
+            assertEquals(3, count)
+            assertTrue((available - (count - 1) * MobilePosterGap) / count >= 96f)
+        }
+        assertEquals(2, mobilePosterColumns(320 - 32f))
+        assertEquals(7, mobilePosterColumns(800 - 32f))
+    }
+
+    @Test fun phoneValueWrapsAsSoonAsTheGapWouldDisappear() {
+        assertTrue(mobilePairFits(260, 120, 128, 12))
+        assertFalse(mobilePairFits(259, 120, 128, 12))
+        assertFalse(mobilePairFits(260, 120, 260, 12))
+    }
+
     @Test fun mobileCanSelectFromCollapsedRailWhileRespectingMeasurementLock() {
         val current = Destination.BENCHMARK
         val target = Destination.SETTINGS

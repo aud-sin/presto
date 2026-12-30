@@ -241,6 +241,14 @@ internal fun BenchmarkSettingChoices(page: BenchmarkPageId, session: BenchmarkSe
 
 @Composable
 internal fun SettingsIdentity(icon: Int, title: Int, description: Int?, wide: Boolean, parent: Int? = R.string.bench_advanced) {
+    if (LocalMobileCompatibility.current) {
+        PageTitle(title)
+        if (description != null) {
+            Spacer(Modifier.height(8.dp))
+            BenchmarkNote(stringResource(description))
+        }
+        return
+    }
     if (parent != null) {
         BenchmarkNote(stringResource(R.string.bench_breadcrumb, stringResource(parent)))
         Spacer(Modifier.height(if (wide) 46.dp else 8.dp))

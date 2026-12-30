@@ -1,0 +1,8 @@
+<resources>
+    <string name="phone_test">Test</string>
+    <string name="phone_network">Network</string>
+    <string name="phone_history">History</string>
+    <string name="phone_description">Compare media download speeds across DNS services.</string>
+    <string name="phone_source">Uses public Apple TV trailers. No account or subscription required.</string>
+    <string name="phone_choose">Choose a programme</string>
+</resources>

@@ -79,12 +79,20 @@ internal fun ColumnScope.BenchmarkResults(
 
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val pageHeight = maxHeight
-        val scrollPage = LocalMobileCompatibility.current || resultsPageScrolls(maxWidth, pageHeight, LocalDensity.current.fontScale)
+        val mobile = LocalMobileCompatibility.current
+        val scrollPage = mobile || resultsPageScrolls(maxWidth, pageHeight, LocalDensity.current.fontScale)
         val pageScroll = rememberScrollState()
         val scrolling = if (scrollPage) Modifier.verticalScroll(pageScroll) else Modifier
         Column(Modifier.fillMaxSize().then(scrolling), verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
             val body = if (scrollPage) Modifier else Modifier.weight(1f)
-            ResultsReadOnlyPane(pageHeight / 4, focusWhenContentFits = scrollPage) {
+            if (mobile) {
+                PageTitle(R.string.bench_results)
+                val context = comparison?.let { item ->
+                    resultContext(item, item.rows.any { it.rank != null && it.provisional })
+                }
+                val caption = (listOfNotNull(context) + material).joinToString(" · ")
+                if (caption.isNotEmpty()) BenchmarkNote(caption)
+            } else ResultsReadOnlyPane(pageHeight / 4, focusWhenContentFits = scrollPage) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(TvTokens.gutter)) {
                     PageTitle(R.string.bench_results, Modifier.weight(1f))
@@ -117,7 +125,7 @@ internal fun ColumnScope.BenchmarkResults(
                 }
             }
             key(comparison?.group, comparison?.family) {
-                BoxWithConstraints(body.fillMaxWidth().padding(horizontal = 12.dp)) {
+                BoxWithConstraints(body.fillMaxWidth().padding(horizontal = if (mobile) 0.dp else 12.dp)) {
                     val summaryLimit = if (scrollPage) pageHeight / 2 else resultsSummaryLimit(maxHeight)
                     val rankingScroll = rememberScrollState()
                     val columnHeadings: @Composable () -> Unit = {
@@ -149,7 +157,7 @@ internal fun ColumnScope.BenchmarkResults(
                             } else {
                                 SmallResultNote(stringResource(problem ?: R.string.bench_no_ranking))
                             }
-                            if (scrollPage) columnHeadings()
+                            if (scrollPage && !mobile) columnHeadings()
                         }
                         if (result != null && comparison != null) {
                             if (!scrollPage) columnHeadings()
@@ -167,7 +175,10 @@ internal fun ColumnScope.BenchmarkResults(
                                         RankingCells(serviceLabel(profile, row.profile), row.rank?.let(numbers::number),
                                             resultRate(row.onTimeRate).takeIf { standard },
                                             resultRate(row.successRate.takeIf { quick || standard }),
-                                            resultSpeed(row), profileSuffix = comparisonProfileSuffix(result, profile, row.profile), provisional = row.rank != null && row.provisional)
+                                            resultSpeed(row), profileSuffix = comparisonProfileSuffix(result, profile, row.profile),
+                                            provisional = row.rank != null && row.provisional,
+                                            successLabel = if (standard) R.string.bench_success else primaryLabel,
+                                            speedLabel = speedLabel)
                                     }
                                 }
                                 result.live?.let { DiscoveryFailures(it) }
@@ -300,6 +311,8 @@ private fun RankingCells(
     header: Boolean = false,
     profileSuffix: String? = null,
     provisional: Boolean = false,
+    successLabel: Int = R.string.bench_success,
+    speedLabel: Int = R.string.bench_speed,
 ) {
     val style = if (header) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge
     if (LocalMobileCompatibility.current) {
@@ -311,11 +324,9 @@ private fun RankingCells(
                     stringResource(R.string.bench_provisional).takeIf { provisional }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onTime != null) Text(onTime, Modifier.weight(1f), style = style, textAlign = TextAlign.Center)
-                Text(success, Modifier.weight(1f), style = style, textAlign = TextAlign.Center)
-                Text(speed, Modifier.weight(1f), style = style, textAlign = TextAlign.Center)
-            }
+            if (onTime != null) HistoryFact(R.string.bench_on_time, onTime)
+            HistoryFact(successLabel, success)
+            HistoryFact(speedLabel, speed)
         }
         return
     }

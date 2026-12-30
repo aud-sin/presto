@@ -1,0 +1,8 @@
+<resources>
+    <string name="phone_test">测试</string>
+    <string name="phone_network">网络</string>
+    <string name="phone_history">历史</string>
+    <string name="phone_description">对比不同 DNS 服务下的媒体下载性能。</string>
+    <string name="phone_source">使用公开的 Apple TV 预告片，无需登录或订阅。</string>
+    <string name="phone_choose">选择作品</string>
+</resources>

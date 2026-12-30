@@ -145,13 +145,20 @@ android {
         applicationId = "io.github.aud_sin.presto.tv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.2.5"
+        manifestPlaceholders["prestoLabel"] = "Presto"
+        versionCode = 8
+        versionName = "0.2.6"
         buildConfigField("boolean", "PLAYBACK_ARTWORK", "false")
         buildConfigField("boolean", "GEO_IP_QUALIFICATION", "false")
     }
 
     buildTypes.named("debug") {
+        // Optional, separate data directory and provider authority for design reviews.
+        if (providers.gradleProperty("prestoPhonePreview").orNull == "true") {
+            applicationIdSuffix = ".phonepreview"
+            versionNameSuffix = "-phone-preview"
+            manifestPlaceholders["prestoLabel"] = "Presto Preview"
+        }
         val artworkEnabled = providers.gradleProperty("prestoPrivateArtwork").orNull == "true"
         buildConfigField("boolean", "PLAYBACK_ARTWORK", artworkEnabled.toString())
         val geoIpQualification = providers.gradleProperty("prestoGeoIpQualification").orNull == "true"

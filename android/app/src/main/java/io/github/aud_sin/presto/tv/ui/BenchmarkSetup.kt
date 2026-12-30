@@ -1,6 +1,7 @@
 package io.github.aud_sin.presto.tv.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -57,34 +59,49 @@ internal fun BenchmarkSetup(
 ) {
     val plan = session.plan
     val services = session.configuration.selectedDnsServices(catalogues)
+    val mobile = LocalMobileCompatibility.current
     SetupColumns(home = true, identity = { wide ->
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BenchmarkMark(Modifier.padding(bottom = 9.dp))
-            PageTitle(R.string.nav_benchmark)
-            BenchmarkNote(stringResource(R.string.bench_description))
+        if (mobile) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    PageTitle(R.string.nav_benchmark, Modifier.weight(1f))
+                    val dark = LocalPrestoColours.current == DarkColours
+                    Image(painterResource(if (dark) R.drawable.presto_logo else R.drawable.presto_logo_light),
+                        contentDescription = "Presto", modifier = Modifier.size(36.dp))
+                }
+                BenchmarkNote(stringResource(R.string.phone_description))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BenchmarkMark(Modifier.padding(bottom = 9.dp))
+                PageTitle(R.string.nav_benchmark)
+                BenchmarkNote(stringResource(R.string.bench_description))
+            }
+            if (!wide) Spacer(Modifier.height(TvTokens.rowSpacing))
+            Text(
+                stringResource(R.string.bench_public_trailers),
+                color = LocalPrestoColours.current.secondaryText,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
-        if (!wide) Spacer(Modifier.height(TvTokens.rowSpacing))
-        Text(
-            stringResource(R.string.bench_public_trailers),
-            color = LocalPrestoColours.current.secondaryText,
-            style = MaterialTheme.typography.bodySmall,
-        )
     }) { wide ->
         if (plan != null) PlanSummary(plan)
-        if (plan == null) {
-            val summary = when (val service = services.singleOrNull()) {
-                CurrentNetworkDns -> stringResource(R.string.current_network_dns)
-                is ResolverProfile -> dnsServiceName(service.name, service.simplifiedChineseName)
-                null -> stringResource(R.string.bench_dns_count, services.size)
+        SettingsGroup {
+            if (plan == null) {
+                val summary = when (val service = services.singleOrNull()) {
+                    CurrentNetworkDns -> stringResource(R.string.current_network_dns)
+                    is ResolverProfile -> dnsServiceName(service.name, service.simplifiedChineseName)
+                    null -> stringResource(R.string.bench_dns_count, services.size)
+                }
+                PrestoSettingsRow(stringResource(R.string.bench_dns), summary, BenchmarkPageId.DNS, phoneIcon = R.drawable.ic_dns) { open(BenchmarkPageId.DNS) }
             }
-            PrestoSettingsRow(stringResource(R.string.bench_dns), summary, BenchmarkPageId.DNS) { open(BenchmarkPageId.DNS) }
+            PrestoSettingsRow(
+                stringResource(R.string.bench_network),
+                selected?.let { networkLabel(it) } ?: stringResource(R.string.bench_unavailable),
+                BenchmarkPageId.NETWORK, phoneIcon = R.drawable.ic_wifi,
+            ) { open(BenchmarkPageId.NETWORK) }
+            PrestoSettingsRow(stringResource(R.string.bench_advanced), null, BenchmarkPageId.ADVANCED, phoneIcon = R.drawable.ic_measurement_sliders) { open(BenchmarkPageId.ADVANCED) }
         }
-        PrestoSettingsRow(
-            stringResource(R.string.bench_network),
-            selected?.let { networkLabel(it) } ?: stringResource(R.string.bench_unavailable),
-            BenchmarkPageId.NETWORK,
-        ) { open(BenchmarkPageId.NETWORK) }
-        PrestoSettingsRow(stringResource(R.string.bench_advanced), null, BenchmarkPageId.ADVANCED) { open(BenchmarkPageId.ADVANCED) }
         if (plan == null && services.isEmpty()) {
             BenchmarkNote(stringResource(R.string.bench_need_dns), warning = true)
         }
@@ -110,6 +127,11 @@ internal fun BenchmarkSetup(
             start, Modifier.fillMaxWidth(), focusId = R.string.bench_start,
             enabled = blocked == null && catalogues != null && (plan != null || session.configuration.canStart(catalogues)),
         )
+        if (mobile) {
+            Text(stringResource(R.string.phone_source), Modifier.fillMaxWidth(),
+                color = LocalPrestoColours.current.secondaryText, style = MaterialTheme.typography.bodySmall,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
     }
 }
 
@@ -126,6 +148,7 @@ internal fun SetupColumns(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val phone = LocalMobileCompatibility.current
         val wide = maxWidth >= 600.dp * scale
         if (wide) {
             val identityWeight = identityFraction ?: when {
@@ -140,7 +163,7 @@ internal fun SetupColumns(
             ) {
                 Column(
                     Modifier.weight(identityWeight).fillMaxHeight().verticalScroll(rememberScrollState())
-                        .then(if (home) Modifier.padding(top = minOf(77.dp, viewportHeight * 0.16f), bottom = 36.dp) else Modifier),
+                        .then(if (home && !phone) Modifier.padding(top = minOf(77.dp, viewportHeight * 0.16f), bottom = 36.dp) else Modifier),
                     verticalArrangement = when {
                         home || identityFooter != null -> Arrangement.SpaceBetween
                         child && !centreControls -> Arrangement.Top
@@ -158,7 +181,7 @@ internal fun SetupColumns(
                         .padding(
                             start = 8.dp, end = if (home) 0.dp else 12.dp,
                             top = when {
-                                home -> minOf(52.dp, viewportHeight * 0.107f)
+                                home && !phone -> minOf(52.dp, viewportHeight * 0.107f)
                                 child && !centreControls -> 20.dp
                                 else -> 12.dp
                             },
@@ -172,8 +195,9 @@ internal fun SetupColumns(
             }
         } else {
             Column(
-                Modifier.fillMaxSize().verticalScroll(controlsScroll ?: rememberScrollState()).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing),
+                Modifier.fillMaxSize().verticalScroll(controlsScroll ?: rememberScrollState()).padding(
+                    horizontal = if (phone) 0.dp else 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (phone && home) 22.dp else TvTokens.rowSpacing),
             ) {
                 Column { identity(false) }
                 identityFooter?.invoke()
@@ -186,7 +210,7 @@ internal fun SetupColumns(
 @Composable
 internal fun SetupIdentity(icon: Int, title: Int, description: String?, wide: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 8.dp)) {
-        TvIcon(icon, Modifier.size(if (wide) 90.dp else 48.dp))
+        if (!LocalMobileCompatibility.current) TvIcon(icon, Modifier.size(if (wide) 90.dp else 48.dp))
         PageTitle(title, Modifier.widthIn(max = 300.dp))
         if (description != null) BenchmarkNote(description)
     }

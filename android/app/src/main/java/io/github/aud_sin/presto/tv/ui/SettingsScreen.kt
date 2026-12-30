@@ -143,8 +143,8 @@ private val settingsEntries = listOf(SettingsPage.APPEARANCE, SettingsPage.LANGU
 @Composable
 private fun SettingsHome(preferences: UiPreferences, enabled: Boolean, open: (SettingsPage) -> Unit) {
     val colours = LocalPrestoColours.current
-    val entries: @Composable () -> Unit = {
-        for (entry in settingsEntries) {
+    val entries: @Composable (List<SettingsPage>) -> Unit = { items ->
+        for (entry in items) {
             val value = when (entry) {
                 SettingsPage.APPEARANCE -> stringResource(preferences.appearance.label)
                 SettingsPage.LANGUAGE -> stringResource(preferences.language.label)
@@ -152,6 +152,22 @@ private fun SettingsHome(preferences: UiPreferences, enabled: Boolean, open: (Se
             }
             PrestoSettingsRow(stringResource(entry.label), value, entry.label, enabled = enabled) { open(entry) }
         }
+    }
+    if (LocalMobileCompatibility.current) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            PageTitle(R.string.nav_settings)
+            SettingsGroup { entries(settingsEntries.take(2)) }
+            SettingsGroup { entries(settingsEntries.drop(2)) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                Image(painterResource(if (colours == DarkColours) R.drawable.presto_logo else R.drawable.presto_logo_light),
+                    contentDescription = null, modifier = Modifier.size(22.dp))
+                SmallResultNote(stringResource(R.string.settings_app_name) + " · " +
+                    stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
+            }
+        }
+        return
     }
     val identity: @Composable (Modifier, Boolean) -> Unit = { modifier, wide ->
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
@@ -169,13 +185,13 @@ private fun SettingsHome(preferences: UiPreferences, enabled: Boolean, open: (Se
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                 identity(Modifier.weight(0.52f).fillMaxHeight().padding(top = 56.dp, bottom = 20.dp), true)
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing, Alignment.CenterVertically)) { entries() }
+                    verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing, Alignment.CenterVertically)) { entries(settingsEntries) }
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(TvTokens.rowSpacing)) {
                 identity(Modifier.fillMaxWidth(), false)
-                entries()
+                entries(settingsEntries)
             }
         }
     }

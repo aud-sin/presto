@@ -69,12 +69,13 @@ internal fun PrestoButton(
     val mobile = LocalMobileCompatibility.current
     val frame = modifier.trackTvFocus(focusId, enabled).heightIn(min = if (mobile) maxOf(48.dp, minHeight.coerceAtMost(52.dp)) else minHeight).widthIn(min = 64.dp)
     if (mobile) {
-        MobileSurface(frame, onClick, enabled, TvTokens.rowShape, Role.Button,
-            container = if (enabled && !destructive && focusId in setOf(R.string.bench_start, PlaybackSetupControl.PLAY)) colours.accent else colours.control,
+        val primary = focusId == R.string.bench_start || focusId == PlaybackSetupControl.PLAY
+        MobileSurface(frame, onClick, enabled, if (primary) TvTokens.pillShape else TvTokens.rowShape, Role.Button,
+            container = if (enabled && !destructive && primary) colours.accent else colours.control,
             foreground = when {
                 !enabled -> colours.disabledText
                 destructive -> colours.error
-                focusId in setOf(R.string.bench_start, PlaybackSetupControl.PLAY) -> colours.onAccent
+                primary -> colours.onAccent
                 else -> colours.text
             }) { ButtonLabel(content) }
         return
@@ -141,12 +142,18 @@ internal fun PrestoSettingsRow(
     minHeight: Dp = TvTokens.rowHeight,
     description: String? = null,
     enabled: Boolean = true,
+    phoneIcon: Int? = null,
     onClick: () -> Unit,
 ) {
     val colours = LocalPrestoColours.current
     var focused by remember { mutableStateOf(false) }
     val mobile = LocalMobileCompatibility.current
     val frame = modifier.fillMaxWidth().heightIn(min = if (mobile) maxOf(48.dp, minHeight.coerceAtMost(58.dp)) else minHeight)
+    if (mobile) {
+        MobileRow(frame.trackTvFocus(focusId, enabled), label, value, description, phoneIcon, showChevron,
+            highlighted, enabled, onClick)
+        return
+    }
     val row: @Composable BoxScope.() -> Unit = {
         Row(
             Modifier.align(Alignment.Center).fillMaxWidth()
@@ -163,7 +170,7 @@ internal fun PrestoSettingsRow(
                     Text(label, color = labelColour, style = style)
                     description?.let { Text(it, color = valueColour, style = MaterialTheme.typography.bodySmall) }
                 }
-                else if (!mobile && maxWidth >= 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+                else if (maxWidth >= 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
                     Row(
                         Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TvTokens.gutter),
                         verticalAlignment = Alignment.CenterVertically,
@@ -174,18 +181,12 @@ internal fun PrestoSettingsRow(
                 } else {
                     Column {
                         Text(label, color = labelColour, style = style)
-                        Text(value, Modifier.fillMaxWidth(), color = valueColour, textAlign = if (mobile) TextAlign.Start else TextAlign.End, style = valueStyle)
+                        Text(value, Modifier.fillMaxWidth(), color = valueColour, textAlign = TextAlign.End, style = valueStyle)
                     }
                 }
             }
             if (showChevron) TvIcon(R.drawable.ic_chevron_right, tint = if (enabled) LocalContentColor.current else colours.disabledText)
         }
-    }
-    if (mobile) {
-        MobileSurface(frame.trackTvFocus(focusId, enabled), onClick, enabled, TvTokens.rowShape, Role.Button,
-            container = colours.surface, foreground = if (enabled) colours.text else colours.disabledText,
-            outlined = highlighted, content = row)
-        return
     }
     if (!enabled) {
         Box(frame.background(colours.control, TvTokens.rowShape).semantics(mergeDescendants = true) {
